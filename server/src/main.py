@@ -14,7 +14,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.on_event("startup")
+@app.on_event("startup")
 def on_startup():
     create_all_tables()
 
