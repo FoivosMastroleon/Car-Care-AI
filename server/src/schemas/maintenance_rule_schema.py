@@ -12,8 +12,8 @@ class MaintenanceRuleSchema(BaseModel):
 
     id: int
     scope: RuleScope
-    vehicle_id: Optional[str] = None
-    fuel_type: str
+    vehicle_id: Optional[int] = None
+    fuel_type: Optional[str] = None
     category: Optional[str] = None
     rule_name: str
     description: Optional[str] = None
@@ -24,12 +24,12 @@ class MaintenanceRuleSchema(BaseModel):
 
 
 class MaintenanceRuleCreateSchema(BaseModel):
-    fuel_type: Optional[str]
+    fuel_type: Optional[str] = None
     category:  str
     rule_name: str
-    description: Optional[str]
-    interval_km: Optional[int]
-    inteval_months: Optional[int]
+    description: Optional[str] = None
+    interval_km: Optional[int] = None
+    interval_months: Optional[int] = None
 
     @model_validator(mode="after")
     def check_interval_present(self):

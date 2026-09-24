@@ -4,7 +4,7 @@ from typing import Optional
 from sqlalchemy import String, Integer, ForeignKey, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from server.src.models.maintenance_rule import MaintenanceRule
+from src.models.maintenance_rule import MaintenanceRule
 from src.models.user import User
 from src.database import Base
 
