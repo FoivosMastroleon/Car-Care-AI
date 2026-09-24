@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from src.routes.auth import router as auth_router
 from src.routes.vehicles import router as vehicles_router
+from src.routes.maintenance_rules import router as maintenance_rules_router
 from src.config import settings
 from src.database import create_all_tables
 from src.utils.app_error import AppError
@@ -11,6 +12,7 @@ from src.utils.app_error import AppError
 app = FastAPI()
 app.include_router(auth_router)
 app.include_router(vehicles_router)
+app.include_router(maintenance_rules_router)
 
 
 app.add_middleware(
