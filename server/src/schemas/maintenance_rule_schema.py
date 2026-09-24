@@ -1,0 +1,45 @@
+from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, model_validator
+
+from src.models.maintenance_rule import RuleScope
+
+
+
+class MaintenanceRuleSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    scope: RuleScope
+    vehicle_id: Optional[str] = None
+    fuel_type: str
+    category: Optional[str] = None
+    rule_name: str
+    description: Optional[str] = None
+    interval_km: Optional[int] = None
+    interval_months: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class MaintenanceRuleCreateSchema(BaseModel):
+    fuel_type: Optional[str]
+    category:  str
+    rule_name: str
+    description: Optional[str]
+    interval_km: Optional[int]
+    inteval_months: Optional[int]
+
+    @model_validator(mode="after")
+    def check_interval_present(self):
+        if self.interval_km is None and self.interval_months is None:
+            raise ValueError("Either interval_km or interval_months must be provided")
+        return self
+
+class MaintenanceRuleUpdateSchema(BaseModel):
+    category: Optional[str] = None
+    rule_name: Optional[str] = None
+    description: Optional[str] = None
+    interval_km: Optional[int] = None
+    interval_months: Optional[int] = None    
