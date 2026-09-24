@@ -7,11 +7,22 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
 
+from typing import TYPE_CHECKING
 
-#added this RuleScope enum to define the scope of maintenance rules. 
-# The RuleScope enum has two possible values: "system" and "custom". 
-# This allows for categorizing maintenance rules based on whether they are predefined by 
-# the system or created by users.***
+
+#Added to avoid circulart import of vehicle
+if TYPE_CHECKING:
+    from src.models.vehicle import Vehicle
+
+
+
+'''
+Added this RuleScope enum to define the scope of maintenance rules. 
+The RuleScope enum has two possible values: "system" and "custom". 
+This allows for categorizing maintenance rules based on whether they are predefined by 
+the system or created by users.
+'''
+
 class RuleScope(str, enum.Enum):
     system = "system"
     custom = "custom"
