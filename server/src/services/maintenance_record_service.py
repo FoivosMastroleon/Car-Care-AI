@@ -1,0 +1,93 @@
+from datetime import date
+
+from sqlalchemy.orm import Session
+
+from src.crud import maintenance_record as maintenance_record_crud
+from src.crud import maintenance_rule as maintenance_rule_crud
+from src.crud import vehicle as vehicle_crud
+from src.models.maintenance_record import MaintenanceRecord
+from src.models.maintenance_rule import RuleScope
+from src.models.user import User, RoleEnum
+from src.models.vehicle import Vehicle
+from src.schemas.maintenance_record_schema import MaintenanceRecordCreateSchema, MaintenanceRecordUpdateSchema
+from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError
+
+def _get_vehicle_or_404(db:Session, vehicle_id: int) -> Vehicle:
+    vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
+    if not vehicle:
+        raise NotFoundError("Vehicle not found")
+    return vehicle
+
+def _check_vehicle_access(vehicle: Vehicle, current_user: User) -> None:
+    if current_user.role != RoleEnum.admin and vehicle.owner_id != current_user.id:
+        raise ForbiddenError("You do not have permission to access the records of this vehicle")
+
+def _get_record_with_access(db: Session, record_id: int, current_user: User) -> MaintenanceRecord:
+    record = maintenance_record_crud.find_maintenance_record_by_id(db, record_id)
+    if not record:
+        raise NotFoundError("Maintenance record not found")
+    _check_vehicle_access(record.vehicle, current_user)
+    return record
+
+def _validate_rule_for_vehicle(db: Session, rule_id: int, vehicle: Vehicle) -> None:
+    rule = maintenance_rule_crud.find_maintenance_rule_by_id(db, rule_id)
+    if not rule:
+        raise NotFoundError("Rule not found")
+
+    if rule.scope == RuleScope.system:
+        if rule.fuel_type is not None and rule.fuel_type != vehicle.fuel_type:
+            raise BadRequestError("This rule is not applicable to this vehicle")
+    elif rule.vehicle_id != vehicle.id:
+        raise NotFoundError("Rule not found")
+
+
+def _validate_service_date(service_date: date) -> None:
+    if service_date > date.today():
+        raise BadRequestError("The date of service cannot be a future date")
+
+def _sync_vehicle_mileage(vehicle: Vehicle, mileage_at_service: int) -> None:
+    if mileage_at_service > vehicle.mileage:
+        vehicle.mileage = mileage_at_service    
+
+def create_maintenance_record(db: Session, vehicle_id: int, data: MaintenanceRecordCreateSchema, current_user: User) -> MaintenanceRecord:
+    vehicle = _get_vehicle_or_404(db, vehicle_id)
+    _check_vehicle_access(vehicle, current_user)
+
+    if data.rule_id is not None:
+        _validate_rule_for_vehicle(db, data.rule_id, vehicle)
+    _validate_service_date(data.service_date)
+
+    record = MaintenanceRecord(vehicle_id=vehicle_id, **data.model_dump())
+    _sync_vehicle_mileage(vehicle, data.mileage_at_service)
+    return maintenance_record_crud.create_maintenance_record(db, record)
+
+def get_maintenance_records_for_vehicle(db: Session, vehicle_id: int, current_user: User) ->list[MaintenanceRecord]:
+    vehicle = _get_vehicle_or_404(db, vehicle_id)
+    _check_vehicle_access(vehicle, current_user)
+    return maintenance_record_crud.find_maintenance_records_by_vehicle(db, vehicle_id)
+
+
+def get_maintenance_record(db: Session, record_id: int, current_user: User) -> MaintenanceRecord:
+    return _get_record_with_access(db, record_id, current_user)
+
+
+def update_maintenance_record(db: Session, record_id: int, data: MaintenanceRecordUpdateSchema, current_user: User) -> MaintenanceRecord:
+    record = _get_record_with_access(db, record_id, current_user)
+    updates = data.model_dump(exclude_unset=True)
+
+    if updates.get("rule_id") is not None:
+        _validate_rule_for_vehicle(db, updates["rule_id"], record.vehicle)
+    if updates.get("service_date") is not None:
+        _validate_service_date(updates["service_date"])
+
+    for field, value in updates.items():
+        setattr(record, field, value)
+
+    if updates.get("mileage_at_service") is not None:
+        _sync_vehicle_mileage(record.vehicle, updates["mileage_at_service"])
+
+    return maintenance_record_crud.update_maintenance_record(db, record)
+
+def delete_maintenance_record(db: Session, record_id: int, current_user: User) -> None:
+    record = _get_record_with_access(db, record_id, current_user)
+    maintenance_record_crud.delete_maintenance_record(db, record)            

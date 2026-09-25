@@ -2,7 +2,7 @@ from datetime import datetime, date
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class MaintenanceRecordSchema(BaseModel):
@@ -22,6 +22,7 @@ class MaintenanceRecordSchema(BaseModel):
     updated_at: datetime
 
 class MaintenanceRecordCreateSchema(BaseModel):
+    rule_id: Optional[int] = None
     title: str = Field(min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
     service_date: date
@@ -40,3 +41,10 @@ class MaintenanceRecordUpdateSchema(BaseModel):
     cost: Optional[Decimal] = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     workshop: Optional[str] = Field(default=None, max_length=100)
     notes: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("title", "service_date", "mileage_at_service")
+    @classmethod
+    def reject_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
