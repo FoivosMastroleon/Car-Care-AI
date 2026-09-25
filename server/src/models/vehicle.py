@@ -5,6 +5,7 @@ from sqlalchemy import String, Integer, ForeignKey, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.maintenance_rule import MaintenanceRule
+from src.models.maintenance_record import MaintenanceRecord
 from src.models.user import User
 from src.database import Base
 
@@ -26,4 +27,6 @@ class Vehicle(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     custom_rules: Mapped[list["MaintenanceRule"]] = relationship("MaintenanceRule", back_populates="vehicle", cascade="all, delete-orphan")
+    maintenance_records: Mapped[list["MaintenanceRecord"]] = relationship("MaintenanceRecord", back_populates="vehicle", cascade="all, delete-orphan")
+
 
