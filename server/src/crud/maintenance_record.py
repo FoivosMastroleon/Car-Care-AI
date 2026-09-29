@@ -7,7 +7,7 @@ def find_maintenance_record_by_id(db: Session, maintenance_record_id: UUID) -> M
 
 def find_maintenance_records_by_vehicle(db: Session, vehicle_id: UUID) -> list[MaintenanceRecord]:
     return db.query(MaintenanceRecord).filter(MaintenanceRecord.vehicle_id == vehicle_id).order_by(
-        MaintenanceRecord.service_date.desc(), MaintenanceRecord.id.desc()
+        MaintenanceRecord.service_date.desc(), MaintenanceRecord.created_at.desc()
     ).all()
 
 def find_all_maintenance_records(db:Session) -> list[MaintenanceRecord]:
@@ -17,7 +17,7 @@ def find_latest_maintenance_record_for_rule(db: Session, vehicle_id: UUID, rule_
     return db.query(MaintenanceRecord).filter(
         MaintenanceRecord.vehicle_id == vehicle_id,
         MaintenanceRecord.rule_id == rule_id,
-    ).order_by(MaintenanceRecord.service_date.desc(), MaintenanceRecord.id.desc()).first()
+    ).order_by(MaintenanceRecord.service_date.desc(), MaintenanceRecord.created_at.desc()).first()
 
 def unlink_rule_from_maintenance_records(db:Session, rule_id: UUID) -> None:
     db.query(MaintenanceRecord).filter(MaintenanceRecord.rule_id == rule_id).update({MaintenanceRecord.rule_id: None})
