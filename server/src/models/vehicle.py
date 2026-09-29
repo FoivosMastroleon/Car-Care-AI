@@ -9,6 +9,8 @@ from src.models.maintenance_rule import MaintenanceRule
 from src.models.maintenance_record import MaintenanceRecord
 from src.models.user import User
 from src.database import Base
+from src.models.expense import Expense
+
 
 class Vehicle(Base):
     __tablename__ = "vehicles"
@@ -29,5 +31,6 @@ class Vehicle(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     custom_rules: Mapped[list["MaintenanceRule"]] = relationship("MaintenanceRule", back_populates="vehicle", cascade="all, delete-orphan")
     maintenance_records: Mapped[list["MaintenanceRecord"]] = relationship("MaintenanceRecord", back_populates="vehicle", cascade="all, delete-orphan")
+    expenses: Mapped[list["Expense"]] = relationship("Expense", back_populates="vehicle", cascade="all, delete-orphan")
 
 
