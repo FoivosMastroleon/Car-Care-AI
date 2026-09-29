@@ -1,8 +1,9 @@
+import uuid
 import enum
 from datetime import datetime, timezone
 
 
-from sqlalchemy import String, Enum, DateTime
+from sqlalchemy import String, Enum, DateTime, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.database import Base
 
@@ -15,7 +16,7 @@ class RoleEnum(str, enum.Enum):
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     username: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))

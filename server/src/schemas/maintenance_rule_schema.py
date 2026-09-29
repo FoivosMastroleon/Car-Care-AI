@@ -1,3 +1,4 @@
+from uuid import UUID
 from datetime import datetime
 from typing import Optional
 
@@ -10,9 +11,9 @@ from src.models.maintenance_rule import RuleScope
 class MaintenanceRuleSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     scope: RuleScope
-    vehicle_id: Optional[int] = None
+    vehicle_id: Optional[UUID] = None
     fuel_type: Optional[str] = None
     category: Optional[str] = None
     rule_name: str

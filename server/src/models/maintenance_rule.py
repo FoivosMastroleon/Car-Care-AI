@@ -1,8 +1,9 @@
+import uuid
 import enum
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import String, Integer, ForeignKey, DateTime, Enum
+from sqlalchemy import String, Integer, ForeignKey, DateTime, Enum, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -30,11 +31,11 @@ class RuleScope(str, enum.Enum):
 class MaintenanceRule(Base):
     __tablename__ = "maintenance_rules"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     scope: Mapped[RuleScope] = mapped_column(Enum(RuleScope), nullable=False, default=RuleScope.system)
 
 
-    vehicle_id: Mapped[Optional[int]] = mapped_column(ForeignKey("vehicles.id"), nullable=True)
+    vehicle_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("vehicles.id"), nullable=True)
     vehicle: Mapped[Optional["Vehicle"]] = relationship("Vehicle", back_populates="custom_rules")
 
 

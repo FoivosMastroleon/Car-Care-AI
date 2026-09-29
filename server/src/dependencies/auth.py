@@ -1,3 +1,4 @@
+from uuid import UUID
 from fastapi import Depends 
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from src.models.user import User, RoleEnum
@@ -19,8 +20,12 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(oauth2_
     except ValueError:
         raise UnauthorizedError("Invalid or expired token")
 
-    user_id = payload.get("sub")
-    return auth_service.get_me(db, int(user_id))
+    try:
+        user_id = UUID(payload.get("sub"))
+    except (TypeError, ValueError):
+        raise UnauthorizedError("Invalid or expired token")
+
+    return auth_service.get_me(db, user_id)
 
 def is_admin(current_user: User = Depends(get_current_user)) -> bool:
     if current_user.role != RoleEnum.admin:

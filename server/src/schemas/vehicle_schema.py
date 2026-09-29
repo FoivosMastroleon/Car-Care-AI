@@ -1,3 +1,4 @@
+from uuid import UUID
 from datetime import datetime
 from typing import Optional
 
@@ -7,8 +8,8 @@ from pydantic import BaseModel, ConfigDict
 class VehicleSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    owner_id: int
+    id: UUID
+    owner_id: UUID
     make: str
     model: str
     year: int
@@ -31,7 +32,7 @@ class VehicleCreateSchema(BaseModel):
     vin: str
     mileage: int
     color: Optional[str] = None
-    owner_id: Optional[int] = None  # Optional owner_id for admin users 
+    owner_id: Optional[UUID] = None  # Optional owner_id for admin users 
 
 class VehicleUpdateSchema(BaseModel):
     make: Optional[str] = None

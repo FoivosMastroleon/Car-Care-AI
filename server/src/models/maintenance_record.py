@@ -1,8 +1,9 @@
+import uuid
 from datetime import datetime, date, timezone
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import String, Integer, ForeignKey, DateTime, Date, Numeric
+from sqlalchemy import String, Integer, ForeignKey, DateTime, Date, Numeric, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -18,12 +19,12 @@ if TYPE_CHECKING:
 class MaintenanceRecord(Base):
     __tablename__ = "maintenance_records"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
 
-    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), nullable=False, index=True)
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicles.id"), nullable=False, index=True)
     vehicle: Mapped["Vehicle"] = relationship("Vehicle", back_populates="maintenance_records")
 
-    rule_id: Mapped[Optional[int]] = mapped_column(ForeignKey("maintenance_rules.id", ondelete="SET NULL"),nullable=True, index=True)
+    rule_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("maintenance_rules.id", ondelete="SET NULL"),nullable=True, index=True)
     rule: Mapped[Optional["MaintenanceRule"]] = relationship("MaintenanceRule")
 
     title: Mapped[str] = mapped_column(String(100))

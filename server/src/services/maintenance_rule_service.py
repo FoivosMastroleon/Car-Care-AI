@@ -1,5 +1,7 @@
+from uuid import UUID
 from sqlalchemy.orm import Session
 
+from src.crud import maintenance_record as maintenance_record_crud
 from src.crud import maintenance_rule as maintenance_rule_crud
 from src.crud import vehicle as vehicle_crud
 from src.models.maintenance_rule import MaintenanceRule, RuleScope
@@ -17,7 +19,7 @@ def _check_write_permission(db:Session, rule: MaintenanceRule, current_user: Use
         if current_user.role != RoleEnum.admin and vehicle.owner_id != current_user.id:
             raise ForbiddenError("You do not have permission to modify this rule") 
 
-def _get_vehicle_or_404(db: Session, vehicle_id: int):
+def _get_vehicle_or_404(db: Session, vehicle_id: UUID):
     vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
     if not vehicle:
         raise NotFoundError("Vehicle not found")
@@ -30,7 +32,7 @@ def create_system_rule(db: Session, data: MaintenanceRuleCreateSchema, current_u
     rule = MaintenanceRule(scope=RuleScope.system, **data.model_dump())
     return maintenance_rule_crud.create_maintenance_rule(db, rule)
 
-def create_custom_rule(db: Session, vehicle_id: int, data: MaintenanceRuleCreateSchema, current_user: User) -> MaintenanceRule:
+def create_custom_rule(db: Session, vehicle_id: UUID, data: MaintenanceRuleCreateSchema, current_user: User) -> MaintenanceRule:
     vehicle = _get_vehicle_or_404(db, vehicle_id)
     if current_user.role != RoleEnum.admin and vehicle.owner_id != current_user.id:
         raise ForbiddenError("You do not have permission to add rules to this vehicle")
@@ -38,7 +40,7 @@ def create_custom_rule(db: Session, vehicle_id: int, data: MaintenanceRuleCreate
     rule = MaintenanceRule(scope=RuleScope.custom, vehicle_id=vehicle_id, **data.model_dump())
     return maintenance_rule_crud.create_maintenance_rule(db, rule)
 
-def get_effective_maintenance_rules_for_vehicle(db: Session, vehicle_id: int, current_user: User) -> list[MaintenanceRule]:
+def get_effective_maintenance_rules_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> list[MaintenanceRule]:
     vehicle = _get_vehicle_or_404(db, vehicle_id)
     if current_user.role != RoleEnum.admin and vehicle.owner_id != current_user.id:
         raise ForbiddenError("You do not have permission to view the rules assigned to this vehicle ")
@@ -47,7 +49,7 @@ def get_effective_maintenance_rules_for_vehicle(db: Session, vehicle_id: int, cu
     custom_rules = maintenance_rule_crud.find_custom_maintenance_rules(db, vehicle_id)
     return system_rules + custom_rules
 
-def update_maintenance_rule(db: Session, rule_id: int, data: MaintenanceRuleUpdateSchema, current_user: User) -> MaintenanceRule:
+def update_maintenance_rule(db: Session, rule_id: UUID, data: MaintenanceRuleUpdateSchema, current_user: User) -> MaintenanceRule:
     rule = maintenance_rule_crud.find_maintenance_rule_by_id(db, rule_id)
     if not rule:
         raise NotFoundError("Rule not found")
@@ -58,10 +60,11 @@ def update_maintenance_rule(db: Session, rule_id: int, data: MaintenanceRuleUpda
 
     return maintenance_rule_crud.update_maintenance_rule(db, rule)
 
-def delete_maintenance_rule(db:Session, rule_id: int, current_user: User) -> None:
+def delete_maintenance_rule(db:Session, rule_id: UUID, current_user: User) -> None:
     rule = maintenance_rule_crud.find_maintenance_rule_by_id(db, rule_id)
     if not rule:
         raise NotFoundError("The rule you are searching doesnt exist")
 
     _check_write_permission(db, rule, current_user)
+    maintenance_record_crud.unlink_rule_from_maintenance_records(db, rule.id)
     maintenance_rule_crud.delete_maintenance_rule(db, rule)    

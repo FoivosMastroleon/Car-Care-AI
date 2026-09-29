@@ -1,3 +1,4 @@
+from uuid import UUID
 from datetime import datetime, date
 from decimal import Decimal
 from typing import Optional
@@ -8,9 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class MaintenanceRecordSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    vehicle_id: int
-    rule_id: Optional[int] = None
+    id: UUID
+    vehicle_id: UUID
+    rule_id: Optional[UUID] = None
     title: str
     description: Optional[str] = None
     service_date: date
@@ -22,7 +23,7 @@ class MaintenanceRecordSchema(BaseModel):
     updated_at: datetime
 
 class MaintenanceRecordCreateSchema(BaseModel):
-    rule_id: Optional[int] = None
+    rule_id: Optional[UUID] = None
     title: str = Field(min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
     service_date: date
@@ -33,7 +34,7 @@ class MaintenanceRecordCreateSchema(BaseModel):
  
 
 class MaintenanceRecordUpdateSchema(BaseModel):
-    rule_id: Optional[int] = None
+    rule_id: Optional[UUID] = None
     title: Optional[str] = Field(default=None, min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
     service_date: Optional[date] = None

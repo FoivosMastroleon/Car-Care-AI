@@ -1,8 +1,9 @@
+from uuid import UUID
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from src.models.maintenance_rule import MaintenanceRule, RuleScope
 
-def find_maintenance_rule_by_id(db: Session, maintenance_rule_id: int) -> MaintenanceRule | None:
+def find_maintenance_rule_by_id(db: Session, maintenance_rule_id: UUID) -> MaintenanceRule | None:
     return db.query(MaintenanceRule).filter(MaintenanceRule.id == maintenance_rule_id).first()
 
 def find_all_maintenance_rules(db:Session) -> list[MaintenanceRule]:
@@ -11,7 +12,7 @@ def find_all_maintenance_rules(db:Session) -> list[MaintenanceRule]:
 def find_all_system_maintenance_rules(db:Session) -> list[MaintenanceRule]:
     return db.query(MaintenanceRule).filter(MaintenanceRule.scope == RuleScope.system).all()
 
-def find_custom_maintenance_rules(db:Session, vehicle_id:int) -> list[MaintenanceRule]:
+def find_custom_maintenance_rules(db:Session, vehicle_id:UUID) -> list[MaintenanceRule]:
     return db.query(MaintenanceRule).filter(MaintenanceRule.scope == RuleScope.custom, MaintenanceRule.vehicle_id == vehicle_id,
     ).all()
 

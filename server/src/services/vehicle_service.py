@@ -1,3 +1,4 @@
+from uuid import UUID
 from sqlalchemy.orm import Session
 
 from src.crud import user as user_crud
@@ -36,7 +37,7 @@ def create_vehicle(db: Session, data: VehicleCreateSchema, current_user: User) -
     )
     return vehicle_crud.create_vehicle(db, new_vehicle)
 
-def get_vehicle(db: Session, vehicle_id: int, current_user: User) -> Vehicle:
+def get_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> Vehicle:
     vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
     if not vehicle:
         raise NotFoundError("Vehicle not found")
@@ -52,7 +53,7 @@ def get_all_vehicles(db: Session, current_user: User, show_all: bool = False) ->
         return vehicle_crud.find_vehicles_by_owner(db, current_user.id)
 
 
-def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdateSchema, current_user: User) -> Vehicle:
+def update_vehicle(db: Session, vehicle_id: UUID, data: VehicleUpdateSchema, current_user: User) -> Vehicle:
     vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
     if not vehicle:
         raise NotFoundError("Vehicle not found")
@@ -75,7 +76,7 @@ def update_vehicle(db: Session, vehicle_id: int, data: VehicleUpdateSchema, curr
     return vehicle_crud.update_vehicle(db, vehicle)
 
 
-def delete_vehicle(db: Session, vehicle_id: int, current_user: User) -> None:
+def delete_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> None:
     vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
     if not vehicle:
         raise NotFoundError("Vehicle not found")

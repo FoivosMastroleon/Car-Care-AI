@@ -1,3 +1,4 @@
+from uuid import UUID
 from datetime import date
 
 from sqlalchemy.orm import Session
@@ -12,7 +13,7 @@ from src.models.vehicle import Vehicle
 from src.schemas.maintenance_record_schema import MaintenanceRecordCreateSchema, MaintenanceRecordUpdateSchema
 from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError
 
-def _get_vehicle_or_404(db:Session, vehicle_id: int) -> Vehicle:
+def _get_vehicle_or_404(db:Session, vehicle_id: UUID) -> Vehicle:
     vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
     if not vehicle:
         raise NotFoundError("Vehicle not found")
@@ -22,14 +23,14 @@ def _check_vehicle_access(vehicle: Vehicle, current_user: User) -> None:
     if current_user.role != RoleEnum.admin and vehicle.owner_id != current_user.id:
         raise ForbiddenError("You do not have permission to access the records of this vehicle")
 
-def _get_record_with_access(db: Session, record_id: int, current_user: User) -> MaintenanceRecord:
+def _get_record_with_access(db: Session, record_id: UUID, current_user: User) -> MaintenanceRecord:
     record = maintenance_record_crud.find_maintenance_record_by_id(db, record_id)
     if not record:
         raise NotFoundError("Maintenance record not found")
     _check_vehicle_access(record.vehicle, current_user)
     return record
 
-def _validate_rule_for_vehicle(db: Session, rule_id: int, vehicle: Vehicle) -> None:
+def _validate_rule_for_vehicle(db: Session, rule_id: UUID, vehicle: Vehicle) -> None:
     rule = maintenance_rule_crud.find_maintenance_rule_by_id(db, rule_id)
     if not rule:
         raise NotFoundError("Rule not found")
@@ -49,7 +50,7 @@ def _sync_vehicle_mileage(vehicle: Vehicle, mileage_at_service: int) -> None:
     if mileage_at_service > vehicle.mileage:
         vehicle.mileage = mileage_at_service    
 
-def create_maintenance_record(db: Session, vehicle_id: int, data: MaintenanceRecordCreateSchema, current_user: User) -> MaintenanceRecord:
+def create_maintenance_record(db: Session, vehicle_id: UUID, data: MaintenanceRecordCreateSchema, current_user: User) -> MaintenanceRecord:
     vehicle = _get_vehicle_or_404(db, vehicle_id)
     _check_vehicle_access(vehicle, current_user)
 
@@ -61,17 +62,17 @@ def create_maintenance_record(db: Session, vehicle_id: int, data: MaintenanceRec
     _sync_vehicle_mileage(vehicle, data.mileage_at_service)
     return maintenance_record_crud.create_maintenance_record(db, record)
 
-def get_maintenance_records_for_vehicle(db: Session, vehicle_id: int, current_user: User) ->list[MaintenanceRecord]:
+def get_maintenance_records_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) ->list[MaintenanceRecord]:
     vehicle = _get_vehicle_or_404(db, vehicle_id)
     _check_vehicle_access(vehicle, current_user)
     return maintenance_record_crud.find_maintenance_records_by_vehicle(db, vehicle_id)
 
 
-def get_maintenance_record(db: Session, record_id: int, current_user: User) -> MaintenanceRecord:
+def get_maintenance_record(db: Session, record_id: UUID, current_user: User) -> MaintenanceRecord:
     return _get_record_with_access(db, record_id, current_user)
 
 
-def update_maintenance_record(db: Session, record_id: int, data: MaintenanceRecordUpdateSchema, current_user: User) -> MaintenanceRecord:
+def update_maintenance_record(db: Session, record_id: UUID, data: MaintenanceRecordUpdateSchema, current_user: User) -> MaintenanceRecord:
     record = _get_record_with_access(db, record_id, current_user)
     updates = data.model_dump(exclude_unset=True)
 
@@ -88,6 +89,6 @@ def update_maintenance_record(db: Session, record_id: int, data: MaintenanceReco
 
     return maintenance_record_crud.update_maintenance_record(db, record)
 
-def delete_maintenance_record(db: Session, record_id: int, current_user: User) -> None:
+def delete_maintenance_record(db: Session, record_id: UUID, current_user: User) -> None:
     record = _get_record_with_access(db, record_id, current_user)
     maintenance_record_crud.delete_maintenance_record(db, record)            

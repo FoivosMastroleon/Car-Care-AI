@@ -1,3 +1,4 @@
+from uuid import UUID
 from sqlalchemy.orm import Session
 
 from src.crud import user as user_crud
@@ -36,7 +37,7 @@ def login(db: Session, data: UserLoginSchema) -> tuple[User, str]:
     return user, token
 
 
-def get_me(db: Session, user_id: int) -> User:
+def get_me(db: Session, user_id: UUID) -> User:
     user = user_crud.find_user_by_id(db, user_id)
     if not user:
         raise UnauthorizedError("User not found")

@@ -1,7 +1,8 @@
+import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import String, Integer, ForeignKey, DateTime
+from sqlalchemy import String, Integer, ForeignKey, DateTime, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.maintenance_rule import MaintenanceRule
@@ -12,8 +13,8 @@ from src.database import Base
 class Vehicle(Base):
     __tablename__ = "vehicles"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     owner: Mapped[User] = relationship("User", back_populates="vehicles")
     make: Mapped[str] = mapped_column(String(100), index=True)
     model: Mapped[str] = mapped_column(String(100), index=True)

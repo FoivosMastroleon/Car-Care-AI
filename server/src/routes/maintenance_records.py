@@ -1,3 +1,4 @@
+from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -10,24 +11,24 @@ from src.services import maintenance_record_service
 router = APIRouter(tags=["Maintenance Records"])
 
 @router.post("/api/vehicles/{vehicle_id}/maintenance-records", response_model=MaintenanceRecordSchema)
-def create_maintenance_record(vehicle_id: int, data: MaintenanceRecordCreateSchema, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def create_maintenance_record(vehicle_id: UUID, data: MaintenanceRecordCreateSchema, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return maintenance_record_service.create_maintenance_record(db, vehicle_id, data, current_user)
 
 
 @router.get("/api/vehicles/{vehicle_id}/maintenance-records", response_model= list[MaintenanceRecordSchema])
-def list_maintenance_record(vehicle_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def list_maintenance_record(vehicle_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return maintenance_record_service.get_maintenance_records_for_vehicle(db, vehicle_id, current_user)
 
 @router.get("/api/maintenance-records/{record_id}", response_model=MaintenanceRecordSchema)
-def get_maintenance_record(record_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_maintenance_record(record_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return maintenance_record_service.get_maintenance_record(db, record_id, current_user)
 
 @router.patch("/api/maintenance-records/{record_id}", response_model=MaintenanceRecordSchema)
-def update_maintenance_record(record_id: int, data: MaintenanceRecordUpdateSchema, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def update_maintenance_record(record_id: UUID, data: MaintenanceRecordUpdateSchema, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return maintenance_record_service.update_maintenance_record(db, record_id, data, current_user)
 
 @router.delete("/api/maintenance-records/{record_id}", response_model=dict)
-def delete_maintenance_record(record_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def delete_maintenance_record(record_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     maintenance_record_service.delete_maintenance_record(db, record_id, current_user)
     return {"message": "Maintenance Record deleted successfully"}
 
