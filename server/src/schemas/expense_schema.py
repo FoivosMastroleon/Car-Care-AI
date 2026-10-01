@@ -1,0 +1,44 @@
+from uuid import UUID
+from datetime import datetime, date as date_type
+from decimal import Decimal
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from src.models.expense import ExpenseCategory
+
+class ExpenseSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    vehicle_id: UUID
+    maintenance_record_id: Optional[UUID] = None
+    category: ExpenseCategory
+    amount: Decimal
+    date: date_type
+    description: Optional[str] = None
+    receipt_url: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+class ExpenseCreateSchema(BaseModel):
+    category: ExpenseCategory
+    amount: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    date: date_type
+    description: Optional[str] = Field(default=None, max_length=255)
+    maintenance_record_id: Optional[UUID] = None
+
+class ExpenseUpdateSchema(BaseModel):
+    category: Optional[ExpenseCategory] = None
+    amount: Optional[Decimal] = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+    date: Optional[date_type] = None
+    description: Optional[str] = Field(default=None, max_length=255)
+    maintenance_record_id: Optional[UUID] = None
+
+    @field_validator("category", "amount", "date")
+    @classmethod
+    def reject_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value    
+        
