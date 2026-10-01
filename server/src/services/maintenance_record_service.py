@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from src.crud import maintenance_record as maintenance_record_crud
 from src.crud import maintenance_rule as maintenance_rule_crud
 from src.crud import vehicle as vehicle_crud
+from src.crud import expense as expense_crud
 from src.models.maintenance_record import MaintenanceRecord
 from src.models.maintenance_rule import RuleScope
 from src.models.user import User, RoleEnum
@@ -91,4 +92,5 @@ def update_maintenance_record(db: Session, record_id: UUID, data: MaintenanceRec
 
 def delete_maintenance_record(db: Session, record_id: UUID, current_user: User) -> None:
     record = _get_record_with_access(db, record_id, current_user)
-    maintenance_record_crud.delete_maintenance_record(db, record)            
+    expense_crud.unlink_maintenance_record_from_expenses(db, record.id)
+    maintenance_record_crud.delete_maintenance_record(db, record)

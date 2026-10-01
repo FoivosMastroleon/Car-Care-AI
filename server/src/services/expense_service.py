@@ -1,0 +1,67 @@
+from uuid import UUID
+from src.services.maintenance_status_service import _get_vehicle_with_access
+from sqlalchemy.orm import Session
+
+from src.crud import expense as expense_crud
+from src.crud import maintenance_record as maintenance_record_crud
+from src.crud import vehicle as vehicle_crud
+from src.models.expense import Expense
+from src.models.user import User, RoleEnum
+from src.models.vehicle import Vehicle
+from src.schemas.expense_schema import ExpenseCreateSchema, ExpenseUpdateSchema
+from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError
+
+
+def _get_vehicle_with_acces(db: Session, vehicle_id: UUID, current_user: User) -> Vehicle:
+    vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
+    if not vehicle:
+        raise NotFoundError("Vehicle not found")
+    if current_user.role != RoleEnum.admin and vehicle.owner_id != current_user.id:
+        raise ForbiddenError("You do not have permission to access the records of this vehicle")
+    return vehicle
+
+def _get_expense_for_vehicle(db: Session, expense_id: UUID, vehicle_id: UUID, current_user: User) -> Expense:
+    _get_vehicle_with_acces(db, vehicle_id, current_user)
+    expense = expense_crud.find_expense_by_id(db, expense_id)
+    if not expense or expense.vehicle_id != vehicle_id:
+        raise NotFoundError("Expense not found")
+    return expense
+
+
+def _validate_record_for_vehicle(db: Session, record_id: UUID, vehicle_id: UUID) -> None:
+    record = maintenance_record_crud.find_maintenance_record_by_id(db, record_id)
+    if not record:
+        raise NotFoundError("Maintenance record not found")
+    if record.vehicle_id != vehicle_id:
+        raise BadRequestError("The maintenance record does not belong to the specified vehicle")
+
+def create_expense(db: Session, vehicle_id: UUID, data: ExpenseCreateSchema, current_user: User) -> Expense:
+    vehicle = _get_vehicle_with_acces(db, vehicle_id, current_user)
+    if data.maintenance_record_id is not None:
+        _validate_record_for_vehicle(db, data.maintenance_record_id, vehicle_id)
+
+    expense = Expense(vehicle_id=vehicle_id, **data.model_dump())
+    return expense_crud.create_expense(db, expense)
+
+def get_expenses_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> list[Expense]:
+    _get_vehicle_with_access(db, vehicle_id, current_user)
+    return expense_crud.find_expenses_by_vehicle(db, vehicle_id)
+
+def get_expense(db: Session, vehicle_id: UUID, expense_id: UUID, current_user: User) -> Expense:
+    return _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
+
+def update_expense(db: Session, vehicle_id: UUID, expense_id: UUID, data: ExpenseUpdateSchema, current_user: User) -> Expense:
+    expense = _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
+    updates = data.model_dump(exclude_unset=True)
+
+    if updates.get("maintenance_record_id") is not None:
+        _validate_record_for_vehicle(db, updates["maintenance_record_id"], vehicle_id)
+
+    for field, value in updates.items():
+        setattr(expense, field, value)
+
+    return expense_crud.update_expense(db, expense)
+
+def delete_expense(db: Session, vehicle_id: UUID, expense_id: UUID, current_user: User) -> None:
+    expense = _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
+    expense_crud.delete_expense(db, expense)
