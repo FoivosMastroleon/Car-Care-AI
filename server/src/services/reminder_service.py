@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from src.crud import reminder as reminder_crud
 from src.models.reminder import Reminder, ReminderStatus
 from src.crud import vehicle as vehicle_crud
+from src.crud import reminder as reminder_crud
 from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
 from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError

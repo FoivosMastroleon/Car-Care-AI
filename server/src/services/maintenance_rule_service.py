@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from src.crud import maintenance_record as maintenance_record_crud
 from src.crud import maintenance_rule as maintenance_rule_crud
 from src.crud import vehicle as vehicle_crud
+from src.crud import reminder as reminder_crud
 from src.models.maintenance_rule import MaintenanceRule, RuleScope
 from src.models.user import User, RoleEnum
 from src.schemas.maintenance_rule_schema import MaintenanceRuleCreateSchema, MaintenanceRuleUpdateSchema
@@ -67,4 +68,5 @@ def delete_maintenance_rule(db:Session, rule_id: UUID, current_user: User) -> No
 
     _check_write_permission(db, rule, current_user)
     maintenance_record_crud.unlink_rule_from_maintenance_records(db, rule.id)
-    maintenance_rule_crud.delete_maintenance_rule(db, rule)    
+    reminder_crud.delete_reminders_for_rule(db, rule.id)
+    maintenance_rule_crud.delete_maintenance_rule(db, rule)
