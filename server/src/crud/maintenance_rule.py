@@ -7,7 +7,7 @@ def find_maintenance_rule_by_id(db: Session, maintenance_rule_id: UUID) -> Maint
     return db.query(MaintenanceRule).filter(MaintenanceRule.id == maintenance_rule_id).first()
 
 def find_all_maintenance_rules(db:Session) -> list[MaintenanceRule]:
-    return db.query(MaintenanceRule).all()
+    return db.query(MaintenanceRule).order_by(MaintenanceRule.scope, MaintenanceRule.created_at.desc()).all()
 
 def find_all_system_maintenance_rules(db:Session) -> list[MaintenanceRule]:
     return db.query(MaintenanceRule).filter(MaintenanceRule.scope == RuleScope.system).all()

@@ -11,8 +11,7 @@ def find_expenses_by_vehicle(db: Session, vehicle_id: UUID) -> list[Expense]:
     ).all()
 
 def find_all_expenses(db: Session) -> list[Expense]:
-    return db.query(Expense).all(
-    )
+    return db.query(Expense).order_by(Expense.date.desc(), Expense.created_at.desc()).all()
 
 def unlink_maintenance_record_from_expenses(db: Session, maintenance_record_id: UUID) -> None:
     db.query(Expense).filter(Expense.maintenance_record_id == maintenance_record_id).update({Expense.maintenance_record_id: None})  

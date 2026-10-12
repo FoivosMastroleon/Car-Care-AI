@@ -10,7 +10,7 @@ def find_user_by_email(db: Session, email: str) -> User | None:
     return db.query(User).filter(User.email == email).first()
 
 def find_all_users(db: Session) -> list[User]:
-    return db.query(User).all()
+    return db.query(User).order_by(User.created_at.desc()).all()
 
 def find_user_by_username(db: Session, username: str) -> User | None:
     return db.query(User).filter(User.username == username).first()

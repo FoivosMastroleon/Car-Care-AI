@@ -11,7 +11,7 @@ def find_maintenance_records_by_vehicle(db: Session, vehicle_id: UUID) -> list[M
     ).all()
 
 def find_all_maintenance_records(db:Session) -> list[MaintenanceRecord]:
-    return db.query(MaintenanceRecord).all()
+    return db.query(MaintenanceRecord).order_by(MaintenanceRecord.service_date.desc(), MaintenanceRecord.created_at.desc()).all()
 
 def find_latest_maintenance_record_for_rule(db: Session, vehicle_id: UUID, rule_id: UUID) -> MaintenanceRecord | None:
     return db.query(MaintenanceRecord).filter(
