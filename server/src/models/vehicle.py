@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models.maintenance_rule import MaintenanceRule
 from src.models.maintenance_record import MaintenanceRecord
 from src.models.user import User
+from src.models.reminder import Reminder
 from src.database import Base
 from src.models.expense import Expense
 
@@ -32,5 +33,6 @@ class Vehicle(Base):
     custom_rules: Mapped[list["MaintenanceRule"]] = relationship("MaintenanceRule", back_populates="vehicle", cascade="all, delete-orphan")
     maintenance_records: Mapped[list["MaintenanceRecord"]] = relationship("MaintenanceRecord", back_populates="vehicle", cascade="all, delete-orphan")
     expenses: Mapped[list["Expense"]] = relationship("Expense", back_populates="vehicle", cascade="all, delete-orphan")
+    reminders: Mapped[list["Reminder"]] = relationship("Reminder", back_populates="vehicle", cascade="all, delete-orphan")
 
 
