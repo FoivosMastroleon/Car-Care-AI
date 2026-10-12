@@ -11,7 +11,6 @@ class UserCreateSchema(BaseModel):
     username: str
     email: EmailStr
     password: str
-    role: RoleEnum = RoleEnum.owner
 
 class UserLoginSchema(BaseModel):
     email: EmailStr
@@ -33,6 +32,9 @@ class UserUpdateSchema(BaseModel):
     username: Optional[str] = None
     email: Optional[EmailStr] = None
     password: Optional[str] = None
+
+class UserRoleUpdateSchema(BaseModel):
+    role: RoleEnum
 
 class TokenSchema(BaseModel):
     access_token: str
