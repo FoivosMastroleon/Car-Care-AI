@@ -46,11 +46,12 @@ def get_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> Vehicle:
     return vehicle
 
 
-def get_all_vehicles(db: Session, current_user: User, show_all: bool = False) -> list[Vehicle]:
-    if current_user.role == RoleEnum.admin and show_all:
-        return vehicle_crud.find_all_vehicles(db)
-    else:
-        return vehicle_crud.find_vehicles_by_owner(db, current_user.id)
+def get_vehicles_for_user(db: Session, current_user: User) -> list[Vehicle]:
+    return vehicle_crud.find_vehicles_by_owner(db, current_user.id)
+
+
+def get_all_vehicles(db: Session) -> list[Vehicle]:
+    return vehicle_crud.find_all_vehicles(db)
 
 
 def update_vehicle(db: Session, vehicle_id: UUID, data: VehicleUpdateSchema, current_user: User) -> Vehicle:

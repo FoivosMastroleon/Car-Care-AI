@@ -9,6 +9,7 @@ from src.routes.maintenance_records import router as maintenance_records_router
 from src.routes.maintenance_status import router as maintenance_status_router
 from src.routes.expenses import router as expenses_router
 from src.routes.reminders import router as reminders_router
+from src.routes.admin import router as admin_router
 from src.config import settings
 from src.database import create_all_tables
 from src.utils.app_error import AppError
@@ -21,6 +22,8 @@ app.include_router(maintenance_records_router)
 app.include_router(maintenance_status_router)
 app.include_router(expenses_router)
 app.include_router(reminders_router)
+app.include_router(admin_router)
+
 
 app.add_middleware(
     CORSMiddleware,

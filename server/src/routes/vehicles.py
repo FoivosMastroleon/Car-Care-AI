@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends 
 from sqlalchemy.orm import Session
 
 from src.database import get_db
@@ -15,8 +15,8 @@ def create_vehicle(data: VehicleCreateSchema, db: Session = Depends(get_db), cur
     return vehicle_service.create_vehicle(db, data, current_user)
 
 @router.get("", response_model=list[VehicleSchema])
-def list_vehicles(all: bool = Query(False), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return vehicle_service.get_all_vehicles(db, current_user, show_all=all)
+def list_vehicles(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return vehicle_service.get_vehicles_for_user(db, current_user)
 
 @router.get("/{vehicle_id}", response_model=VehicleSchema)
 def get_vehicle(vehicle_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
