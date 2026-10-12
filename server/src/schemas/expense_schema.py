@@ -25,14 +25,14 @@ class ExpenseCreateSchema(BaseModel):
     category: ExpenseCategory
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     date: date_type
-    description: Optional[str] = Field(default=None, max_length=255)
+    description: Optional[str] = Field(default=None, max_length=200)
     maintenance_record_id: Optional[UUID] = None
 
 class ExpenseUpdateSchema(BaseModel):
     category: Optional[ExpenseCategory] = None
     amount: Optional[Decimal] = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     date: Optional[date_type] = None
-    description: Optional[str] = Field(default=None, max_length=255)
+    description: Optional[str] = Field(default=None, max_length=200)
     maintenance_record_id: Optional[UUID] = None
 
     @field_validator("category", "amount", "date")
