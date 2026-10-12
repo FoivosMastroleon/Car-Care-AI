@@ -34,6 +34,7 @@ class Reminder(Base):
 
     status: Mapped[ReminderStatus] = mapped_column(Enum(ReminderStatus), nullable=False)
     dismissed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dismissed_by_user: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dismissed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

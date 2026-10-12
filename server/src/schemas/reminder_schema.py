@@ -16,6 +16,7 @@ class ReminderSchema(BaseModel):
     baseline_record_id: UUID
     status: ReminderStatus
     dismissed: bool
+    dismissed_by_user: bool
     dismissed_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
