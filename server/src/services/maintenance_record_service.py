@@ -97,3 +97,7 @@ def delete_maintenance_record(db: Session, record_id: UUID, current_user: User) 
     reminder_crud.delete_reminders_for_record(db, record.id)
     maintenance_record_crud.delete_maintenance_record(db, record)
 
+def get_all_maintenance_records(db: Session) -> list[MaintenanceRecord]:
+    return maintenance_record_crud.find_all_maintenance_records(db)
+
+

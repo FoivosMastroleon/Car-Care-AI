@@ -64,3 +64,6 @@ def update_expense(db: Session, vehicle_id: UUID, expense_id: UUID, data: Expens
 def delete_expense(db: Session, vehicle_id: UUID, expense_id: UUID, current_user: User) -> None:
     expense = _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
     expense_crud.delete_expense(db, expense)
+
+def get_all_expenses(db: Session) -> list[Expense]:
+    return expense_crud.find_all_expenses(db)
