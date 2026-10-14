@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { Search, Users } from "lucide-react";
-import { getAllUsers, updateUserRole } from "@/api/admin";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Search, UserPlus, Users } from "lucide-react";
+import { createUser, getAllUsers, updateUserRole } from "@/api/admin";
 import { useAuth } from "@/context/AuthProvider";
+import { adminCreateUserSchema, type AdminCreateUserFields } from "@/schemas/auth";
 import type { User, UserRole } from "@/types";
 import EmptyState from "@/components/EmptyState";
+import Modal from "@/components/Modal";
 import Spinner from "@/components/Spinner";
 
 const ROLES: UserRole[] = ["owner", "mechanic", "admin"];
@@ -21,6 +25,34 @@ const AdminUsersPage = () => {
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<AdminCreateUserFields>({
+    resolver: zodResolver(adminCreateUserSchema),
+  });
+
+  const openAddModal = () => {
+    setFormError(null);
+    reset({ username: "", email: "", password: "", role: "owner" });
+    setShowAddModal(true);
+  };
+
+  const onCreate = async (data: AdminCreateUserFields) => {
+    setFormError(null);
+    try {
+      const created = await createUser(data);
+      setUsers((current) => [created, ...current]);
+      setShowAddModal(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Failed to create user");
+    }
+  };
 
   useEffect(() => {
     getAllUsers()
@@ -53,16 +85,21 @@ const AdminUsersPage = () => {
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title">Users</h1>
-          <p className="page-subtitle">{users.length} registered accounts. Change roles from here.</p>
+          <p className="page-subtitle">{users.length} registered accounts. Add users and change roles from here.</p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or email"
-            className="input pl-9"
-          />
+        <div className="flex w-full gap-2 sm:w-auto">
+          <div className="relative flex-1 sm:w-72">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or email"
+              className="input pl-9"
+            />
+          </div>
+          <button onClick={openAddModal} className="btn btn-primary">
+            <UserPlus size={16} /> Add user
+          </button>
         </div>
       </div>
 
@@ -124,6 +161,50 @@ const AdminUsersPage = () => {
             </tbody>
           </table>
         </div>
+      )}
+
+      {showAddModal && (
+        <Modal title="Add user" onClose={() => setShowAddModal(false)}>
+          {formError && <p className="alert-error mb-4">{formError}</p>}
+          <form onSubmit={handleSubmit(onCreate)} className="flex flex-col gap-4">
+            <div>
+              <label className="label">Username</label>
+              <input {...register("username")} placeholder="johndoe" className="input" />
+              {errors.username && <p className="field-error">{errors.username.message}</p>}
+            </div>
+
+            <div>
+              <label className="label">Email</label>
+              <input type="email" {...register("email")} placeholder="john@example.com" className="input" />
+              {errors.email && <p className="field-error">{errors.email.message}</p>}
+            </div>
+
+            <div>
+              <label className="label">Temporary password</label>
+              <input type="text" {...register("password")} autoComplete="off" className="input font-mono" />
+              {errors.password ? (
+                <p className="field-error">{errors.password.message}</p>
+              ) : (
+                <p className="mt-1 text-xs text-faint">Share it with the user so they can sign in.</p>
+              )}
+            </div>
+
+            <div>
+              <label className="label">Role</label>
+              <select {...register("role")} className="input capitalize">
+                {ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button type="submit" disabled={isSubmitting} className="btn btn-primary mt-2 w-full py-2.5">
+              {isSubmitting ? "Creating..." : "Create user"}
+            </button>
+          </form>
+        </Modal>
       )}
     </div>
   );

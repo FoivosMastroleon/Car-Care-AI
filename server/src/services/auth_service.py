@@ -2,20 +2,16 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from src.crud import user as user_crud
+from src.services.user_service import ensure_unique_credentials
 from src.models.user import User
 from src.schemas.user_schema import UserCreateSchema, UserLoginSchema
 from src.utils.password import hash_password, verify_password
 from src.utils.jwt_utils import create_access_token
-from src.utils.app_error import ConflictError, UnauthorizedError
+from src.utils.app_error import UnauthorizedError
 
 
 def register(db: Session, data: UserCreateSchema) -> tuple[User, str]:
-    existing_user = user_crud.find_user_by_email(db, data.email)
-    if existing_user:
-        raise ConflictError("Email already exists")
-
-    if user_crud.find_user_by_username(db, data.username):
-        raise ConflictError("Username already exists")
+    ensure_unique_credentials(db, data.email, data.username)
 
     hashed_password = hash_password(data.password)
     new_user = User(
