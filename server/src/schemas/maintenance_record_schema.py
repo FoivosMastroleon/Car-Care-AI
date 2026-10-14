@@ -3,10 +3,11 @@ from datetime import datetime, date
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
+from src.schemas.base_schema import CamelModel
 
 
-class MaintenanceRecordSchema(BaseModel):
+class MaintenanceRecordSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -23,7 +24,7 @@ class MaintenanceRecordSchema(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-class MaintenanceRecordCreateSchema(BaseModel):
+class MaintenanceRecordCreateSchema(CamelModel):
     rule_id: Optional[UUID] = None
     title: str = Field(min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
@@ -34,7 +35,7 @@ class MaintenanceRecordCreateSchema(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=500)
  
 
-class MaintenanceRecordUpdateSchema(BaseModel):
+class MaintenanceRecordUpdateSchema(CamelModel):
     rule_id: Optional[UUID] = None
     title: Optional[str] = Field(default=None, min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)

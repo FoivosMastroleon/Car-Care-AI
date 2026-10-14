@@ -2,22 +2,23 @@ from uuid import UUID
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import EmailStr, ConfigDict
+from src.schemas.base_schema import CamelModel
 
 from src.models.user import RoleEnum
 
 
-class UserCreateSchema(BaseModel):
+class UserCreateSchema(CamelModel):
     username: str
     email: EmailStr
     password: str
 
-class UserLoginSchema(BaseModel):
+class UserLoginSchema(CamelModel):
     email: EmailStr
     password: str
 
 
-class UserSchema(BaseModel):
+class UserSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -28,15 +29,15 @@ class UserSchema(BaseModel):
     updated_at: datetime
 
 
-class UserUpdateSchema(BaseModel):
+class UserUpdateSchema(CamelModel):
     username: Optional[str] = None
     email: Optional[EmailStr] = None
     password: Optional[str] = None
 
-class UserRoleUpdateSchema(BaseModel):
+class UserRoleUpdateSchema(CamelModel):
     role: RoleEnum
 
-class TokenSchema(BaseModel):
+class TokenSchema(CamelModel):
     access_token: str
     token_type: str = "bearer"
     user: UserSchema    

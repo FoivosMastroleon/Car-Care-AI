@@ -3,7 +3,7 @@ from enum import Enum
 from typing import Optional
 from datetime import date
 
-from pydantic import BaseModel
+from src.schemas.base_schema import CamelModel
 
 class MaintenanceDueStatus(str, Enum):
     ok = "ok"
@@ -11,7 +11,7 @@ class MaintenanceDueStatus(str, Enum):
     overdue = "overdue"
     no_history = "no_history"
 
-class MaintenanceStatusSchema(BaseModel):
+class MaintenanceStatusSchema(CamelModel):
     rule_id: UUID
     rule_name: str
     category: Optional[str] = None

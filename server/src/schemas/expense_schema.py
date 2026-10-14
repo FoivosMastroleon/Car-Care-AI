@@ -3,11 +3,12 @@ from datetime import datetime, date as date_type
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
+from src.schemas.base_schema import CamelModel
 
 from src.models.expense import ExpenseCategory
 
-class ExpenseSchema(BaseModel):
+class ExpenseSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -21,14 +22,14 @@ class ExpenseSchema(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-class ExpenseCreateSchema(BaseModel):
+class ExpenseCreateSchema(CamelModel):
     category: ExpenseCategory
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     date: date_type
     description: Optional[str] = Field(default=None, max_length=200)
     maintenance_record_id: Optional[UUID] = None
 
-class ExpenseUpdateSchema(BaseModel):
+class ExpenseUpdateSchema(CamelModel):
     category: Optional[ExpenseCategory] = None
     amount: Optional[Decimal] = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     date: Optional[date_type] = None

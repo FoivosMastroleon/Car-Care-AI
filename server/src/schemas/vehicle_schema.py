@@ -2,10 +2,11 @@ from uuid import UUID
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+from src.schemas.base_schema import CamelModel
 
 
-class VehicleSchema(BaseModel):
+class VehicleSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -23,7 +24,7 @@ class VehicleSchema(BaseModel):
     updated_at: datetime
 
 
-class VehicleCreateSchema(BaseModel):
+class VehicleCreateSchema(CamelModel):
     make: str
     model: str
     year: int
@@ -34,7 +35,7 @@ class VehicleCreateSchema(BaseModel):
     color: Optional[str] = None
     owner_id: Optional[UUID] = None  # Optional owner_id for admin users 
 
-class VehicleUpdateSchema(BaseModel):
+class VehicleUpdateSchema(CamelModel):
     make: Optional[str] = None
     model: Optional[str] = None
     year: Optional[int] = None

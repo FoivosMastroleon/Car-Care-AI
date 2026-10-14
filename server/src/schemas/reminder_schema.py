@@ -2,12 +2,13 @@ from uuid import UUID
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+from src.schemas.base_schema import CamelModel
 
 from src.models.reminder import ReminderStatus
 
 
-class ReminderSchema(BaseModel):
+class ReminderSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID

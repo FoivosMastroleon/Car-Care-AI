@@ -2,13 +2,14 @@ from uuid import UUID
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import ConfigDict, model_validator
+from src.schemas.base_schema import CamelModel
 
 from src.models.maintenance_rule import RuleScope
 
 
 
-class MaintenanceRuleSchema(BaseModel):
+class MaintenanceRuleSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -24,7 +25,7 @@ class MaintenanceRuleSchema(BaseModel):
     updated_at: datetime
 
 
-class MaintenanceRuleCreateSchema(BaseModel):
+class MaintenanceRuleCreateSchema(CamelModel):
     fuel_type: Optional[str] = None
     category:  str
     rule_name: str
@@ -38,7 +39,7 @@ class MaintenanceRuleCreateSchema(BaseModel):
             raise ValueError("Either interval_km or interval_months must be provided")
         return self
 
-class MaintenanceRuleUpdateSchema(BaseModel):
+class MaintenanceRuleUpdateSchema(CamelModel):
     category: Optional[str] = None
     rule_name: Optional[str] = None
     description: Optional[str] = None

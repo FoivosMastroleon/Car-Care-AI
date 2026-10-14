@@ -1,7 +1,7 @@
 from uuid import UUID
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from src.database import get_db
@@ -24,7 +24,7 @@ def start_conversation(data: ConversationCreateSchema, db: Session = Depends(get
     return assistant_service.start_conversation(db, data, current_user)
 
 @router.get("/conversations", response_model=list[ConversationSchema])
-def list_conversations(vehicle_id: Optional[UUID] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def list_conversations(vehicle_id: Optional[UUID] = Query(None, alias="vehicleId"), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return assistant_service.get_conversations(db, current_user, vehicle_id)
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetailSchema)
