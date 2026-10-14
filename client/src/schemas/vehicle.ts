@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const FUEL_TYPES = ["petrol", "diesel", "hybrid", "electric", "lpg"] as const;
+
 export const createVehicleSchema = z.object({
   make: z.string().trim().min(1, "Required"),
   model: z.string().trim().min(1, "Required"),
@@ -8,7 +10,7 @@ export const createVehicleSchema = z.object({
   vin: z.string().trim().length(17, "VIN must be 17 characters"),
   mileage: z.coerce.number().int().min(0),
   color: z.string().trim().max(50).optional(),
-  fuelType: z.enum(["petrol", "diesel", "hybrid", "electric", "lpg"]),
+  fuelType: z.enum(FUEL_TYPES),
 });
 
 

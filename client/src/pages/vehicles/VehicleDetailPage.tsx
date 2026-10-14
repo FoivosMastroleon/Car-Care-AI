@@ -1,25 +1,34 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft, Bell, LayoutGrid, ListChecks, Pencil, Receipt, Sparkles, Trash2, Wrench } from "lucide-react";
 import { getVehicleById, updateVehicle, deleteVehicle } from "@/api/vehicles";
 import { createVehicleSchema, type CreateVehicleFields } from "@/schemas/vehicle";
 import type { Vehicle } from "@/types";
 import Modal from "@/components/Modal";
+import Spinner from "@/components/Spinner";
+import VehicleFormFields from "@/components/VehicleFormFields";
 import OverviewTab from "@/pages/vehicles/tabs/OverviewTab";
 import RulesTab from "@/pages/vehicles/tabs/RulesTab";
 import RecordsTab from "@/pages/vehicles/tabs/RecordsTab";
 import ExpensesTab from "@/pages/vehicles/tabs/ExpensesTab";
 import RemindersTab from "@/pages/vehicles/tabs/RemindersTab";
 
-const TABS = ["Overview", "Rules", "Records", "Expenses", "Reminders"] as const;
-type Tab = (typeof TABS)[number];
-const FUEL_TYPES: Vehicle["fuelType"][] = ["petrol", "diesel", "hybrid", "electric", "lpg"];
+const TABS = [
+  { name: "Overview", icon: LayoutGrid },
+  { name: "Rules", icon: ListChecks },
+  { name: "Records", icon: Wrench },
+  { name: "Expenses", icon: Receipt },
+  { name: "Reminders", icon: Bell },
+] as const;
+type Tab = (typeof TABS)[number]["name"];
 
 const VehicleDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
   const [showEditModal, setShowEditModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,12 +42,20 @@ const VehicleDetailPage = () => {
     resolver: zodResolver(createVehicleSchema),
   });
 
-  useEffect(() => {
-    if (id) getVehicleById(id).then(setVehicle);
+  const reloadVehicle = useCallback(() => {
+    if (!id) return;
+    getVehicleById(id)
+      .then(setVehicle)
+      .catch((err) => setLoadError(err instanceof Error ? err.message : "Failed to load vehicle"));
   }, [id]);
+
+  useEffect(() => {
+    reloadVehicle();
+  }, [reloadVehicle]);
 
   const openEditModal = () => {
     if (!vehicle) return;
+    setError(null);
     reset({
       make: vehicle.make,
       model: vehicle.model,
@@ -56,8 +73,7 @@ const VehicleDetailPage = () => {
     if (!id) return;
     setError(null);
     try {
-      const updated = await updateVehicle(id, data);
-      setVehicle(updated);
+      setVehicle(await updateVehicle(id, data));
       setShowEditModal(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update vehicle");
@@ -71,147 +87,67 @@ const VehicleDetailPage = () => {
     navigate("/vehicles");
   };
 
-  if (!vehicle || !id) return <p className="text-slate-500">Loading...</p>;
+  if (loadError) return <p className="alert-error">{loadError}</p>;
+  if (!vehicle || !id) return <Spinner />;
 
   return (
     <div>
-      <Link to="/vehicles" className="text-sm text-brand-600 hover:underline">
-        &larr; Back to vehicles
+      <Link to="/vehicles" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-fg">
+        <ArrowLeft size={16} /> Vehicles
       </Link>
 
-      <div className="flex items-center justify-between mt-2 mb-6">
-        <h1 className="text-2xl font-semibold text-slate-900">
-          {vehicle.make} {vehicle.model}
-        </h1>
+      <div className="mb-6 mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="page-title">
+            {vehicle.make} {vehicle.model}
+          </h1>
+          <p className="page-subtitle">
+            {vehicle.year} · <span className="font-mono">{vehicle.licensePlate}</span>
+          </p>
+        </div>
         <div className="flex gap-2">
-          <Link
-            to={`/assistant?vehicleId=${vehicle.id}`}
-            className="px-3 py-1.5 text-sm font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition-colors"
-          >
-            Ask AI
+          <Link to={`/assistant?vehicleId=${vehicle.id}`} className="btn btn-primary">
+            <Sparkles size={16} /> Ask AI
           </Link>
-          <button
-            onClick={openEditModal}
-            className="px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            Edit
+          <button onClick={openEditModal} className="btn btn-secondary">
+            <Pencil size={15} /> Edit
           </button>
-          <button
-            onClick={handleDelete}
-            className="px-3 py-1.5 text-sm font-medium rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
-          >
-            Delete
+          <button onClick={handleDelete} className="btn btn-danger" aria-label="Delete vehicle">
+            <Trash2 size={15} />
           </button>
         </div>
       </div>
 
-      <div className="flex gap-1 border-b border-slate-200 mb-6">
-        {TABS.map((tab) => (
+      <div className="mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1">
+        {TABS.map(({ name, icon: Icon }) => (
           <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === tab
-                ? "border-brand-600 text-brand-700"
-                : "border-transparent text-slate-500 hover:text-slate-800"
+            key={name}
+            onClick={() => setActiveTab(name)}
+            className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === name
+                ? "bg-surface-3 text-fg shadow-sm ring-1 ring-inset ring-line-strong"
+                : "text-muted hover:text-fg"
             }`}
           >
-            {tab}
+            <Icon size={16} className={activeTab === name ? "text-brand-400" : ""} />
+            {name}
           </button>
         ))}
       </div>
 
       {activeTab === "Overview" && <OverviewTab vehicle={vehicle} onVehicleChange={setVehicle} />}
       {activeTab === "Rules" && <RulesTab vehicleId={id} />}
-      {activeTab === "Records" && <RecordsTab vehicleId={id} />}
+      {activeTab === "Records" && <RecordsTab vehicleId={id} onRecordsChange={reloadVehicle} />}
       {activeTab === "Expenses" && <ExpensesTab vehicleId={id} />}
       {activeTab === "Reminders" && <RemindersTab vehicleId={id} />}
 
       {showEditModal && (
-        <Modal title="Edit Vehicle" onClose={() => setShowEditModal(false)}>
-          {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+        <Modal title="Edit vehicle" onClose={() => setShowEditModal(false)}>
+          {error && <p className="alert-error mb-4">{error}</p>}
           <form onSubmit={handleSubmit(onEditSubmit)} className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm text-slate-600 mb-1">Make</label>
-                <input
-                  {...register("make")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.make && <p className="text-red-600 text-xs mt-1">{errors.make.message}</p>}
-              </div>
-              <div>
-                <label className="block text-sm text-slate-600 mb-1">Model</label>
-                <input
-                  {...register("model")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.model && <p className="text-red-600 text-xs mt-1">{errors.model.message}</p>}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm text-slate-600 mb-1">Year</label>
-                <input
-                  type="number"
-                  {...register("year")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.year && <p className="text-red-600 text-xs mt-1">{errors.year.message}</p>}
-              </div>
-              <div>
-                <label className="block text-sm text-slate-600 mb-1">Fuel type</label>
-                <select
-                  {...register("fuelType")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                >
-                  {FUEL_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm text-slate-600 mb-1">License plate</label>
-              <input
-                {...register("licensePlate")}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
-              {errors.licensePlate && (
-                <p className="text-red-600 text-xs mt-1">{errors.licensePlate.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm text-slate-600 mb-1">VIN</label>
-              <input
-                {...register("vin")}
-                maxLength={17}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase focus:outline-none focus:border-brand-500"
-              />
-              {errors.vin && <p className="text-red-600 text-xs mt-1">{errors.vin.message}</p>}
-            </div>
-
-            <div>
-              <label className="block text-sm text-slate-600 mb-1">Mileage (km)</label>
-              <input
-                type="number"
-                {...register("mileage")}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
-              {errors.mileage && <p className="text-red-600 text-xs mt-1">{errors.mileage.message}</p>}
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50"
-            >
-              {isSubmitting ? "Saving..." : "Save Changes"}
+            <VehicleFormFields register={register} errors={errors} />
+            <button type="submit" disabled={isSubmitting} className="btn btn-primary mt-2 w-full py-2.5">
+              {isSubmitting ? "Saving..." : "Save changes"}
             </button>
           </form>
         </Modal>

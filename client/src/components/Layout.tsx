@@ -1,20 +1,28 @@
 import { Outlet } from "react-router-dom";
-import Header from "@/components/Header";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import Sidebar from "@/components/Sidebar";
 import { useAuth } from "@/context/AuthProvider";
 
 const Layout = () => {
   const { isAuthenticated } = useAuth();
 
+  if (!isAuthenticated) {
+    return (
+      <div className="relative min-h-screen overflow-hidden">
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-[32rem] w-[48rem] -translate-x-1/2 rounded-full bg-brand-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
+        <main className="relative">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <Header />
-      {isAuthenticated && <Navbar />}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-8">
+    <div className="min-h-screen lg:pl-64">
+      <Sidebar />
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
         <Outlet />
       </main>
-      <Footer />
     </div>
   );
 };

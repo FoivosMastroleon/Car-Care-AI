@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { AlertTriangle, BellOff, CheckCircle2, Clock } from "lucide-react";
 import { getReminders, dismissReminder } from "@/api/reminders";
 import { getMaintenanceRules } from "@/api/maintenanceRules";
 import type { MaintenanceRule, Reminder } from "@/types";
-import Card from "@/components/Card";
+import EmptyState from "@/components/EmptyState";
+import SectionHeader from "@/components/SectionHeader";
+import Spinner from "@/components/Spinner";
 import StatusBadge from "@/components/StatusBadge";
 
 const RemindersTab = ({ vehicleId }: { vehicleId: string }) => {
@@ -38,47 +41,68 @@ const RemindersTab = ({ vehicleId }: { vehicleId: string }) => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-slate-900">Reminders</h2>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={includeDismissed}
-            onChange={(e) => setIncludeDismissed(e.target.checked)}
-          />
-          Show dismissed
-        </label>
-      </div>
+      <SectionHeader
+        title="Reminders"
+        subtitle="Created automatically when a service is coming up or overdue."
+        action={
+          <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-muted">
+            <input
+              type="checkbox"
+              checked={includeDismissed}
+              onChange={(e) => setIncludeDismissed(e.target.checked)}
+              className="h-4 w-4 accent-sky-500"
+            />
+            Show dismissed
+          </label>
+        }
+      />
 
       {loading ? (
-        <p className="text-slate-500 text-sm">Loading...</p>
+        <Spinner />
       ) : reminders.length === 0 ? (
-        <Card>
-          <p className="text-slate-500 text-sm">Nothing needs your attention right now.</p>
-        </Card>
+        <EmptyState icon={CheckCircle2} title="Nothing needs your attention" text="You'll see a reminder here when a service is due soon." />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {reminders.map((reminder) => (
-            <Card key={reminder.id}>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="font-medium text-slate-900">{ruleName(reminder.maintenanceRuleId)}</h3>
-                <StatusBadge status={reminder.status} />
-              </div>
-              {reminder.dismissed ? (
-                <p className="text-sm text-slate-400">
-                  {reminder.dismissedByUser ? "Dismissed" : "Resolved"}
-                  {reminder.dismissedAt && ` · ${new Date(reminder.dismissedAt).toLocaleDateString()}`}
-                </p>
-              ) : (
-                <button
-                  onClick={() => handleDismiss(reminder.id)}
-                  className="text-sm text-brand-600 hover:underline"
+        <div className="space-y-3">
+          {reminders.map((reminder) => {
+            const overdue = reminder.status === "overdue";
+            const Icon = reminder.dismissed ? BellOff : overdue ? AlertTriangle : Clock;
+            return (
+              <div
+                key={reminder.id}
+                className={`card flex items-center gap-4 ${
+                  reminder.dismissed ? "opacity-60" : overdue ? "border-rose-500/30" : "border-amber-500/30"
+                }`}
+              >
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    reminder.dismissed
+                      ? "bg-surface-3 text-muted"
+                      : overdue
+                        ? "bg-rose-500/10 text-rose-400"
+                        : "bg-amber-500/10 text-amber-400"
+                  }`}
                 >
-                  Dismiss
-                </button>
-              )}
-            </Card>
-          ))}
+                  <Icon size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-fg">{ruleName(reminder.maintenanceRuleId)}</p>
+                  <p className="text-xs text-muted">
+                    {reminder.dismissed
+                      ? `${reminder.dismissedByUser ? "Dismissed" : "Resolved"}${
+                          reminder.dismissedAt ? ` on ${new Date(reminder.dismissedAt).toLocaleDateString()}` : ""
+                        }`
+                      : `Since ${new Date(reminder.createdAt).toLocaleDateString()}`}
+                  </p>
+                </div>
+                <StatusBadge status={reminder.status} />
+                {!reminder.dismissed && (
+                  <button onClick={() => handleDismiss(reminder.id)} className="btn btn-secondary btn-sm">
+                    Dismiss
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

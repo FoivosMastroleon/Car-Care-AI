@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CalendarClock, Gauge, ListChecks, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   getMaintenanceRules,
   createMaintenanceRule,
@@ -14,7 +15,10 @@ import {
 import { useAuth } from "@/context/AuthProvider";
 import type { MaintenanceRule } from "@/types";
 import Card from "@/components/Card";
+import EmptyState from "@/components/EmptyState";
 import Modal from "@/components/Modal";
+import SectionHeader from "@/components/SectionHeader";
+import Spinner from "@/components/Spinner";
 
 const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
   const { user } = useAuth();
@@ -101,58 +105,66 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-slate-900">Maintenance Rules</h2>
-        <button
-          onClick={openAddModal}
-          className="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors"
-        >
-          + Add Rule
-        </button>
-      </div>
+      <SectionHeader
+        title="Maintenance rules"
+        subtitle="System rules apply to every car with this fuel type. Add your own for anything else."
+        action={
+          <button onClick={openAddModal} className="btn btn-primary">
+            <Plus size={16} /> Add rule
+          </button>
+        }
+      />
 
-      {listError && <p className="text-red-600 text-sm mb-4">{listError}</p>}
+      {listError && <p className="alert-error mb-4">{listError}</p>}
 
       {loading ? (
-        <p className="text-slate-500 text-sm">Loading...</p>
+        <Spinner />
       ) : rules.length === 0 ? (
-        <Card>
-          <p className="text-slate-500 text-sm">No rules yet.</p>
-        </Card>
+        <EmptyState icon={ListChecks} title="No rules yet" text="Rules tell the app how often each service is due." />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rules.map((rule) => (
-            <Card key={rule.id}>
+            <Card key={rule.id} className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-medium text-slate-900">{rule.ruleName}</h3>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded-full ${
-                        rule.scope === "system" ? "bg-slate-100 text-slate-600" : "bg-brand-50 text-brand-700"
-                      }`}
-                    >
-                      {rule.scope === "system" ? "System" : "Custom"}
-                    </span>
-                    {rule.category && <span className="text-xs text-slate-400 capitalize">{rule.category}</span>}
-                  </div>
+                <div className="min-w-0">
+                  <h3 className="font-medium text-fg">{rule.ruleName}</h3>
+                  {rule.category && <p className="text-xs capitalize text-muted">{rule.category}</p>}
                 </div>
-                {canEdit(rule) && (
-                  <div className="flex gap-2 text-sm">
-                    <button onClick={() => openEditModal(rule)} className="text-slate-400 hover:text-brand-600">
-                      Edit
+                {canEdit(rule) ? (
+                  <div className="flex shrink-0 gap-1">
+                    <button onClick={() => openEditModal(rule)} className="icon-btn" aria-label="Edit rule">
+                      <Pencil size={15} />
                     </button>
-                    <button onClick={() => handleDelete(rule)} className="text-slate-400 hover:text-red-600">
-                      Delete
+                    <button
+                      onClick={() => handleDelete(rule)}
+                      className="icon-btn hover:text-rose-400"
+                      aria-label="Delete rule"
+                    >
+                      <Trash2 size={15} />
                     </button>
                   </div>
+                ) : (
+                  <span className="chip bg-surface-3 text-muted" title="System rules are managed by the admin">
+                    <Lock size={11} /> System
+                  </span>
                 )}
               </div>
-              <div className="text-sm text-slate-500 mt-2 space-y-0.5">
-                {rule.intervalKm != null && <p>Every {rule.intervalKm.toLocaleString()} km</p>}
-                {rule.intervalMonths != null && <p>Every {rule.intervalMonths} months</p>}
-                {rule.description && <p className="text-slate-600">{rule.description}</p>}
+
+              <div className="flex flex-wrap gap-2">
+                {rule.intervalKm != null && (
+                  <span className="chip bg-brand-500/10 text-brand-300 ring-1 ring-inset ring-brand-500/20">
+                    <Gauge size={12} /> {rule.intervalKm.toLocaleString()} km
+                  </span>
+                )}
+                {rule.intervalMonths != null && (
+                  <span className="chip bg-cyan-500/10 text-cyan-300 ring-1 ring-inset ring-cyan-500/20">
+                    <CalendarClock size={12} /> {rule.intervalMonths} months
+                  </span>
+                )}
+                {rule.scope === "custom" && <span className="chip bg-surface-3 text-fg-soft">Custom</span>}
               </div>
+
+              {rule.description && <p className="text-sm text-fg-soft">{rule.description}</p>}
             </Card>
           ))}
         </div>
@@ -160,66 +172,48 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
 
       {editingRule && (
         <Modal
-          title={editingRule === "new" ? "Add Maintenance Rule" : "Edit Maintenance Rule"}
+          title={editingRule === "new" ? "Add maintenance rule" : "Edit maintenance rule"}
           onClose={() => setEditingRule(null)}
         >
-          {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+          {error && <p className="alert-error mb-4">{error}</p>}
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Name</label>
-              <input
-                {...register("ruleName")}
-                placeholder="e.g. Timing belt replacement"
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
-              {errors.ruleName && <p className="text-red-600 text-xs mt-1">{errors.ruleName.message}</p>}
+              <label className="label">Name</label>
+              <input {...register("ruleName")} placeholder="e.g. Timing belt replacement" className="input" />
+              {errors.ruleName && <p className="field-error">{errors.ruleName.message}</p>}
             </div>
 
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Category</label>
-              <input
-                {...register("category")}
-                placeholder="e.g. engine, brakes, tyres"
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
-              {errors.category && <p className="text-red-600 text-xs mt-1">{errors.category.message}</p>}
+              <label className="label">Category</label>
+              <input {...register("category")} placeholder="e.g. engine, brakes, tyres" className="input" />
+              {errors.category && <p className="field-error">{errors.category.message}</p>}
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm text-slate-600 mb-1">Interval (km)</label>
-                <input
-                  type="number"
-                  {...register("intervalKm")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-slate-600 mb-1">Interval (months)</label>
-                <input
-                  type="number"
-                  {...register("intervalMonths")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-              </div>
-            </div>
-            {errors.intervalKm && <p className="text-red-600 text-xs">{errors.intervalKm.message}</p>}
 
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Description</label>
-              <textarea
-                {...register("description")}
-                rows={2}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="label">Every (km)</label>
+                  <input type="number" {...register("intervalKm")} placeholder="15000" className="input" />
+                </div>
+                <div>
+                  <label className="label">Every (months)</label>
+                  <input type="number" {...register("intervalMonths")} placeholder="12" className="input" />
+                </div>
+              </div>
+              {errors.intervalKm ? (
+                <p className="field-error">{errors.intervalKm.message}</p>
+              ) : (
+                <p className="mt-1 text-xs text-faint">Fill in one or both. Whichever comes first wins.</p>
+              )}
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50"
-            >
-              {isSubmitting ? "Saving..." : editingRule === "new" ? "Add Rule" : "Save Changes"}
+            <div>
+              <label className="label">Description (optional)</label>
+              <textarea {...register("description")} rows={2} className="input resize-none" />
+            </div>
+
+            <button type="submit" disabled={isSubmitting} className="btn btn-primary mt-2 w-full py-2.5">
+              {isSubmitting ? "Saving..." : editingRule === "new" ? "Add rule" : "Save changes"}
             </button>
           </form>
         </Modal>

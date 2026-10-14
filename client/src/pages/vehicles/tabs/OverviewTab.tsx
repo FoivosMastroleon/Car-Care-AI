@@ -1,14 +1,48 @@
 import { useEffect, useRef, useState } from "react";
+import { Calendar, Camera, Car, Fuel, Gauge, Hash, Palette, Trash2, Wrench } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { getMaintenanceStatus } from "@/api/maintenanceStatus";
 import { uploadVehiclePhoto, deleteVehiclePhoto } from "@/api/vehicles";
-import type { MaintenanceStatus, Vehicle } from "@/types";
+import type { MaintenanceDueStatus, MaintenanceStatus, Vehicle } from "@/types";
 import Card from "@/components/Card";
+import EmptyState from "@/components/EmptyState";
+import Spinner from "@/components/Spinner";
 import StatusBadge from "@/components/StatusBadge";
 
 type Props = {
   vehicle: Vehicle;
   onVehicleChange: (vehicle: Vehicle) => void;
 };
+
+const BAR_COLORS: Record<MaintenanceDueStatus, string> = {
+  ok: "bg-emerald-400",
+  due_soon: "bg-amber-400",
+  overdue: "bg-rose-400",
+  no_history: "bg-slate-500",
+};
+
+// How much of the interval is used up, 0..1, taking the worse of km and time.
+const usedFraction = (status: MaintenanceStatus) => {
+  const fractions: number[] = [];
+  if (status.intervalKm && status.remainingKm != null) {
+    fractions.push(1 - status.remainingKm / status.intervalKm);
+  }
+  if (status.intervalMonths && status.remainingDays != null) {
+    fractions.push(1 - status.remainingDays / (status.intervalMonths * 30.4));
+  }
+  if (fractions.length === 0) return null;
+  return Math.min(1, Math.max(0, Math.max(...fractions)));
+};
+
+const Spec = ({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) => (
+  <div className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
+    <Icon size={16} className="shrink-0 text-brand-400" />
+    <div className="min-w-0">
+      <p className="text-[11px] uppercase tracking-wide text-muted">{label}</p>
+      <p className="truncate text-sm font-medium capitalize text-fg">{value}</p>
+    </div>
+  </div>
+);
 
 const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
   const [statuses, setStatuses] = useState<MaintenanceStatus[]>([]);
@@ -46,111 +80,104 @@ const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <div className="flex items-start gap-6">
-          <div className="flex flex-col items-center gap-1 shrink-0">
-            <div className="relative w-32 h-32 group">
-              {vehicle.photo ? (
-                <img src={vehicle.photo} alt="" className="w-32 h-32 object-cover rounded-xl" />
-              ) : (
-                <div className="w-32 h-32 bg-slate-100 rounded-xl flex items-center justify-center text-4xl">
-                  🚗
-                </div>
-              )}
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="absolute inset-0 flex items-center justify-center rounded-xl bg-slate-900/0 group-hover:bg-slate-900/50 text-transparent group-hover:text-white text-xs font-medium transition-colors"
-              >
-                {uploading ? "Uploading..." : "Change photo"}
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handlePhotoSelected(file);
-                  e.target.value = "";
-                }}
-              />
-            </div>
-            {vehicle.photo && (
-              <button onClick={handleRemovePhoto} className="text-xs text-red-600 hover:underline">
-                Remove photo
-              </button>
-            )}
-            {photoError && <p className="text-xs text-red-600 max-w-32 text-center">{photoError}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
-            <div>
-              <span className="text-slate-400">Make/Model</span>
-              <p className="font-medium text-slate-900">
-                {vehicle.make} {vehicle.model}
-              </p>
-            </div>
-            <div>
-              <span className="text-slate-400">Year</span>
-              <p className="font-medium text-slate-900">{vehicle.year}</p>
-            </div>
-            <div>
-              <span className="text-slate-400">License plate</span>
-              <p className="font-medium text-slate-900">{vehicle.licensePlate}</p>
-            </div>
-            <div>
-              <span className="text-slate-400">Mileage</span>
-              <p className="font-medium text-slate-900">{vehicle.mileage.toLocaleString()} km</p>
-            </div>
-            <div>
-              <span className="text-slate-400">Fuel type</span>
-              <p className="font-medium text-slate-900 capitalize">{vehicle.fuelType}</p>
-            </div>
-            {vehicle.color && (
-              <div>
-                <span className="text-slate-400">Color</span>
-                <p className="font-medium text-slate-900">{vehicle.color}</p>
+      <Card className="grid grid-cols-1 gap-6 md:grid-cols-[18rem_1fr]">
+        <div>
+          <div className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-2">
+            {vehicle.photo ? (
+              <img src={vehicle.photo} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center bg-linear-to-br from-surface-3 to-surface-2 text-faint">
+                <Car size={56} strokeWidth={1.25} />
               </div>
             )}
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="absolute inset-0 flex items-center justify-center gap-2 bg-black/0 text-sm font-medium text-transparent transition-colors group-hover:bg-black/55 group-hover:text-white"
+            >
+              <Camera size={18} />
+              {uploading ? "Uploading..." : vehicle.photo ? "Change photo" : "Add photo"}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handlePhotoSelected(file);
+                e.target.value = "";
+              }}
+            />
           </div>
+          {vehicle.photo && (
+            <button onClick={handleRemovePhoto} className="btn btn-ghost btn-sm mt-2 w-full">
+              <Trash2 size={14} /> Remove photo
+            </button>
+          )}
+          {photoError && <p className="field-error text-center">{photoError}</p>}
+        </div>
+
+        <div className="grid content-start grid-cols-1 gap-3 sm:grid-cols-2">
+          <Spec icon={Car} label="Make / model" value={`${vehicle.make} ${vehicle.model}`} />
+          <Spec icon={Calendar} label="Year" value={String(vehicle.year)} />
+          <Spec icon={Gauge} label="Mileage" value={`${vehicle.mileage.toLocaleString()} km`} />
+          <Spec icon={Fuel} label="Fuel" value={vehicle.fuelType} />
+          <Spec icon={Hash} label="VIN" value={vehicle.vin} />
+          {vehicle.color && <Spec icon={Palette} label="Color" value={vehicle.color} />}
         </div>
       </Card>
 
       <div>
-        <h2 className="text-lg font-semibold text-slate-900 mb-3">Maintenance status</h2>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Maintenance status</h2>
         {loading ? (
-          <p className="text-slate-500 text-sm">Loading...</p>
+          <Spinner />
         ) : statuses.length === 0 ? (
-          <Card>
-            <p className="text-slate-500 text-sm">No maintenance rules set up yet.</p>
-          </Card>
+          <EmptyState icon={Wrench} title="No maintenance rules" text="Add a rule in the Rules tab to start tracking." />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {statuses.map((status) => (
-              <Card key={status.ruleId}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-medium text-slate-900">{status.ruleName}</h3>
-                  <StatusBadge status={status.status} />
-                </div>
-                <div className="text-sm text-slate-500 space-y-0.5">
-                  {status.remainingKm != null && (
-                    <p>
-                      {status.remainingKm >= 0
-                        ? `${status.remainingKm.toLocaleString()} km left`
-                        : `${Math.abs(status.remainingKm).toLocaleString()} km overdue`}
-                    </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {statuses.map((status) => {
+              const used = usedFraction(status);
+              return (
+                <Card key={status.ruleId} className="flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-medium text-fg">{status.ruleName}</h3>
+                    <StatusBadge status={status.status} />
+                  </div>
+                  {used != null && (
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+                      <div
+                        className={`h-full rounded-full ${BAR_COLORS[status.status]}`}
+                        style={{ width: `${Math.round(used * 100)}%` }}
+                      />
+                    </div>
                   )}
-                  {status.remainingDays != null && (
-                    <p>
-                      {status.remainingDays >= 0
-                        ? `${status.remainingDays} days left`
-                        : `${Math.abs(status.remainingDays)} days overdue`}
-                    </p>
-                  )}
-                  {!status.lastServiceDate && <p>No history logged yet</p>}
-                </div>
-              </Card>
-            ))}
+                  <div className="space-y-0.5 text-sm text-muted">
+                    {status.remainingKm != null && (
+                      <p>
+                        {status.remainingKm >= 0
+                          ? `${status.remainingKm.toLocaleString()} km left`
+                          : `${Math.abs(status.remainingKm).toLocaleString()} km overdue`}
+                      </p>
+                    )}
+                    {status.remainingDays != null && (
+                      <p>
+                        {status.remainingDays >= 0
+                          ? `${status.remainingDays} days left`
+                          : `${Math.abs(status.remainingDays)} days overdue`}
+                      </p>
+                    )}
+                    {status.lastServiceDate ? (
+                      <p className="text-xs text-faint">
+                        Last done {new Date(status.lastServiceDate).toLocaleDateString()}
+                      </p>
+                    ) : (
+                      <p>No history logged yet</p>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

@@ -1,25 +1,128 @@
 @import "tailwindcss";
 
+/*
+  Design tokens. Every page uses these names (bg-surface, text-muted, border-line...)
+  instead of raw colours, so the whole theme can be changed from this one place.
+*/
 @theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* backgrounds, from the page itself up to raised/hovered elements */
+  --color-bg: #070b14;
+  --color-surface: #0d1420;
+  --color-surface-2: #121b2b;
+  --color-surface-3: #1a2539;
+
+  /* borders */
+  --color-line: #1d283b;
+  --color-line-strong: #2a3852;
+
+  /* text, from strongest to weakest */
+  --color-fg: #e7edf6;
+  --color-fg-soft: #b4c0d4;
+  --color-muted: #7c89a1;
+  --color-faint: #4a566d;
+
+  /* accent: electric blue, paired with cyan in gradients */
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+  }
+
+  ::selection {
+    background: rgb(14 165 233 / 0.35);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
 }
 
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
-  background-color: var(--color-slate-50);
-  color: var(--color-slate-900);
+@layer components {
+  .card {
+    @apply bg-surface border border-line rounded-2xl p-5;
+  }
+
+  .card-interactive {
+    @apply cursor-pointer transition-all duration-200 hover:border-line-strong hover:bg-surface-2 hover:-translate-y-0.5;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs rounded-lg;
+  }
+
+  .btn-primary {
+    @apply bg-linear-to-r from-brand-500 to-cyan-400 text-slate-950 font-semibold shadow-lg shadow-cyan-500/15 hover:shadow-cyan-400/30 hover:brightness-110;
+  }
+
+  .btn-secondary {
+    @apply bg-surface-2 text-fg border border-line-strong hover:bg-surface-3;
+  }
+
+  .btn-ghost {
+    @apply text-muted hover:text-fg hover:bg-surface-2;
+  }
+
+  .btn-danger {
+    @apply bg-rose-500/10 text-rose-300 border border-rose-500/20 hover:bg-rose-500/20;
+  }
+
+  .icon-btn {
+    @apply inline-flex items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:text-fg hover:bg-surface-3;
+  }
+
+  .input {
+    @apply w-full rounded-xl bg-surface-2 border border-line px-3 py-2.5 text-sm text-fg placeholder:text-faint transition-colors focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20;
+  }
+
+  .label {
+    @apply block text-xs font-medium uppercase tracking-wide text-muted mb-1.5;
+  }
+
+  .field-error {
+    @apply text-rose-400 text-xs mt-1;
+  }
+
+  .alert-error {
+    @apply rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-300;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight text-fg;
+  }
+
+  .page-subtitle {
+    @apply text-sm text-muted mt-1;
+  }
+
+  .link {
+    @apply text-brand-400 hover:text-brand-300 transition-colors;
+  }
 }

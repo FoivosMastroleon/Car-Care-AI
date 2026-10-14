@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Building2, Calendar, FileText, Gauge, Paperclip, Pencil, Plus, Trash2, Wrench, X } from "lucide-react";
 import {
   getMaintenanceRecords,
   createMaintenanceRecord,
@@ -15,13 +16,20 @@ import {
   type CreateMaintenanceRecordFields,
 } from "@/schemas/maintenanceRecord";
 import type { MaintenanceRecord, MaintenanceRule } from "@/types";
-import Card from "@/components/Card";
+import EmptyState from "@/components/EmptyState";
 import Modal from "@/components/Modal";
+import SectionHeader from "@/components/SectionHeader";
+import Spinner from "@/components/Spinner";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const toNull = (value?: string) => (value ? value : null);
 
-const RecordsTab = ({ vehicleId }: { vehicleId: string }) => {
+type Props = {
+  vehicleId: string;
+  onRecordsChange?: () => void;
+};
+
+const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
   const [records, setRecords] = useState<MaintenanceRecord[]>([]);
   const [rules, setRules] = useState<MaintenanceRule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,7 +77,7 @@ const RecordsTab = ({ vehicleId }: { vehicleId: string }) => {
       title: "",
       description: "",
       serviceDate: today(),
-      mileageAtService: 0,
+      mileageAtService: undefined,
       cost: "",
       workshop: "",
       notes: "",
@@ -112,6 +120,7 @@ const RecordsTab = ({ vehicleId }: { vehicleId: string }) => {
       }
       setEditingRecord(null);
       await load();
+      onRecordsChange?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save record");
     }
@@ -123,6 +132,7 @@ const RecordsTab = ({ vehicleId }: { vehicleId: string }) => {
     try {
       await deleteMaintenanceRecord(record.id);
       await load();
+      onRecordsChange?.();
     } catch (err) {
       setListError(err instanceof Error ? err.message : "Failed to delete record");
     }
@@ -160,17 +170,17 @@ const RecordsTab = ({ vehicleId }: { vehicleId: string }) => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-slate-900">Maintenance Records</h2>
-        <button
-          onClick={openAddModal}
-          className="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors"
-        >
-          + Log Record
-        </button>
-      </div>
+      <SectionHeader
+        title="Service history"
+        subtitle="Every service, repair and inspection, newest first."
+        action={
+          <button onClick={openAddModal} className="btn btn-primary">
+            <Plus size={16} /> Log service
+          </button>
+        }
+      />
 
-      {listError && <p className="text-red-600 text-sm mb-4">{listError}</p>}
+      {listError && <p className="alert-error mb-4">{listError}</p>}
 
       <input
         ref={receiptInputRef}
@@ -185,99 +195,108 @@ const RecordsTab = ({ vehicleId }: { vehicleId: string }) => {
       />
 
       {loading ? (
-        <p className="text-slate-500 text-sm">Loading...</p>
+        <Spinner />
       ) : records.length === 0 ? (
-        <Card>
-          <p className="text-slate-500 text-sm">No records logged yet.</p>
-        </Card>
+        <EmptyState
+          icon={Wrench}
+          title="No services logged yet"
+          text="Log a service and the maintenance status updates automatically."
+        />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <ol className="relative space-y-4 border-l border-line pl-6">
           {records.map((record) => (
-            <Card key={record.id}>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-medium text-slate-900">{record.title}</h3>
-                  {ruleName(record.ruleId) && (
-                    <p className="text-xs text-slate-400 mt-0.5">Rule: {ruleName(record.ruleId)}</p>
+            <li key={record.id} className="relative">
+              <span className="absolute -left-[31px] top-5 h-3 w-3 rounded-full border-2 border-bg bg-brand-400 ring-4 ring-brand-500/15" />
+              <div className="card">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-fg">{record.title}</h3>
+                    {ruleName(record.ruleId) && (
+                      <span className="chip mt-1 bg-brand-500/10 text-brand-300 ring-1 ring-inset ring-brand-500/20">
+                        {ruleName(record.ruleId)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {record.cost != null && (
+                      <span className="mr-2 text-base font-semibold text-fg">{Number(record.cost).toFixed(2)}</span>
+                    )}
+                    <button onClick={() => openEditModal(record)} className="icon-btn" aria-label="Edit record">
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(record)}
+                      className="icon-btn hover:text-rose-400"
+                      aria-label="Delete record"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+                  <span className="flex items-center gap-1.5">
+                    <Calendar size={14} /> {new Date(record.serviceDate).toLocaleDateString()}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Gauge size={14} /> {record.mileageAtService.toLocaleString()} km
+                  </span>
+                  {record.workshop && (
+                    <span className="flex items-center gap-1.5">
+                      <Building2 size={14} /> {record.workshop}
+                    </span>
                   )}
                 </div>
-                <div className="flex gap-2 text-sm">
-                  <button onClick={() => openEditModal(record)} className="text-slate-400 hover:text-brand-600">
-                    Edit
-                  </button>
-                  <button onClick={() => handleDelete(record)} className="text-slate-400 hover:text-red-600">
-                    Delete
+
+                {(record.description || record.notes) && (
+                  <p className="mt-3 text-sm text-fg-soft">{[record.description, record.notes].filter(Boolean).join(" · ")}</p>
+                )}
+
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                  {record.receiptUrl && (
+                    <>
+                      <a href={record.receiptUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+                        <FileText size={14} /> View receipt
+                      </a>
+                      <button
+                        onClick={() => handleRemoveReceipt(record.id)}
+                        className="btn btn-ghost btn-sm hover:text-rose-400"
+                      >
+                        <X size={14} /> Remove
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => triggerReceiptUpload(record.id)}
+                    disabled={uploadingId === record.id}
+                    className="btn btn-ghost btn-sm"
+                  >
+                    <Paperclip size={14} />
+                    {uploadingId === record.id ? "Uploading..." : record.receiptUrl ? "Replace receipt" : "Attach receipt"}
                   </button>
                 </div>
               </div>
-              <p className="text-sm text-slate-500 mt-1">
-                {new Date(record.serviceDate).toLocaleDateString()} &middot;{" "}
-                {record.mileageAtService.toLocaleString()} km
-                {record.cost != null && <> &middot; {Number(record.cost).toFixed(2)}</>}
-              </p>
-              {record.workshop && <p className="text-sm text-slate-500">{record.workshop}</p>}
-              {record.description && <p className="text-sm text-slate-600 mt-2">{record.description}</p>}
-              {record.notes && <p className="text-sm text-slate-600 mt-2">{record.notes}</p>}
-
-              <div className="flex items-center gap-3 mt-2">
-                {record.receiptUrl && (
-                  <>
-                    <a
-                      href={record.receiptUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm text-brand-600 hover:underline"
-                    >
-                      View receipt
-                    </a>
-                    <button
-                      onClick={() => handleRemoveReceipt(record.id)}
-                      className="text-sm text-slate-400 hover:text-red-600"
-                    >
-                      Remove
-                    </button>
-                  </>
-                )}
-                <button
-                  onClick={() => triggerReceiptUpload(record.id)}
-                  disabled={uploadingId === record.id}
-                  className="text-sm text-slate-500 hover:text-brand-600 disabled:opacity-50"
-                >
-                  {uploadingId === record.id
-                    ? "Uploading..."
-                    : record.receiptUrl
-                      ? "Replace receipt"
-                      : "Add receipt"}
-                </button>
-              </div>
-            </Card>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
 
       {editingRecord && (
         <Modal
-          title={editingRecord === "new" ? "Log Maintenance Record" : "Edit Maintenance Record"}
+          title={editingRecord === "new" ? "Log service" : "Edit service"}
           onClose={() => setEditingRecord(null)}
         >
-          {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+          {error && <p className="alert-error mb-4">{error}</p>}
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Title</label>
-              <input
-                {...register("title")}
-                placeholder="e.g. Oil and filter change"
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
-              {errors.title && <p className="text-red-600 text-xs mt-1">{errors.title.message}</p>}
+              <label className="label">What was done</label>
+              <input {...register("title")} placeholder="e.g. Oil and filter change" className="input" />
+              {errors.title && <p className="field-error">{errors.title.message}</p>}
             </div>
 
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Maintenance rule (optional)</label>
-              <select
-                {...register("ruleId")}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              >
+              <label className="label">Maintenance rule (optional)</label>
+              <select {...register("ruleId")} className="input">
                 <option value="">No rule</option>
                 {rules.map((rule) => (
                   <option key={rule.id} value={rule.id}>
@@ -285,69 +304,45 @@ const RecordsTab = ({ vehicleId }: { vehicleId: string }) => {
                   </option>
                 ))}
               </select>
+              <p className="mt-1 text-xs text-faint">Linking a rule resets its countdown.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Date</label>
-                <input
-                  type="date"
-                  max={today()}
-                  {...register("serviceDate")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.serviceDate && (
-                  <p className="text-red-600 text-xs mt-1">{errors.serviceDate.message}</p>
-                )}
+                <label className="label">Date</label>
+                <input type="date" max={today()} {...register("serviceDate")} className="input" />
+                {errors.serviceDate && <p className="field-error">{errors.serviceDate.message}</p>}
               </div>
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Mileage (km)</label>
-                <input
-                  type="number"
-                  {...register("mileageAtService")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.mileageAtService && (
-                  <p className="text-red-600 text-xs mt-1">{errors.mileageAtService.message}</p>
-                )}
+                <label className="label">Mileage (km)</label>
+                <input type="number" {...register("mileageAtService")} className="input" />
+                {errors.mileageAtService && <p className="field-error">{errors.mileageAtService.message}</p>}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Cost</label>
-                <input
-                  inputMode="decimal"
-                  {...register("cost")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.cost && <p className="text-red-600 text-xs mt-1">{errors.cost.message}</p>}
+                <label className="label">Cost</label>
+                <input inputMode="decimal" {...register("cost")} placeholder="0.00" className="input" />
+                {errors.cost && <p className="field-error">{errors.cost.message}</p>}
               </div>
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Workshop</label>
-                <input
-                  {...register("workshop")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
+                <label className="label">Workshop</label>
+                <input {...register("workshop")} className="input" />
               </div>
             </div>
+            {editingRecord === "new" && (
+              <p className="-mt-2 text-xs text-faint">If you enter a cost, it's also added to Expenses automatically.</p>
+            )}
 
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Notes</label>
-              <textarea
-                {...register("notes")}
-                rows={2}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
-              {errors.notes && <p className="text-red-600 text-xs mt-1">{errors.notes.message}</p>}
+              <label className="label">Notes</label>
+              <textarea {...register("notes")} rows={2} className="input resize-none" />
+              {errors.notes && <p className="field-error">{errors.notes.message}</p>}
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50"
-            >
-              {isSubmitting ? "Saving..." : editingRecord === "new" ? "Log Record" : "Save Changes"}
+            <button type="submit" disabled={isSubmitting} className="btn btn-primary mt-2 w-full py-2.5">
+              {isSubmitting ? "Saving..." : editingRecord === "new" ? "Log service" : "Save changes"}
             </button>
           </form>
         </Modal>

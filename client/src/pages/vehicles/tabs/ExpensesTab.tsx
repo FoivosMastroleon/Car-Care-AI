@@ -2,6 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  Car,
+  CircleDollarSign,
+  Droplets,
+  FileText,
+  Fuel,
+  Landmark,
+  LifeBuoy,
+  Paperclip,
+  ParkingSquare,
+  Pencil,
+  Plus,
+  Receipt,
+  ShieldCheck,
+  SearchCheck,
+  Siren,
+  Trash2,
+  Wrench,
+  X,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
   getExpenses,
   createExpense,
   updateExpense,
@@ -11,9 +32,27 @@ import {
 } from "@/api/expenses";
 import { getMaintenanceRecords } from "@/api/maintenanceRecords";
 import { createExpenseSchema, EXPENSE_CATEGORIES, type CreateExpenseFields } from "@/schemas/expense";
-import type { Expense, MaintenanceRecord } from "@/types";
+import type { Expense, ExpenseCategory, MaintenanceRecord } from "@/types";
 import Card from "@/components/Card";
+import EmptyState from "@/components/EmptyState";
 import Modal from "@/components/Modal";
+import SectionHeader from "@/components/SectionHeader";
+import Spinner from "@/components/Spinner";
+
+const CATEGORY_ICONS: Record<ExpenseCategory, LucideIcon> = {
+  fuel: Fuel,
+  maintenance: Wrench,
+  insurance: ShieldCheck,
+  tax: Landmark,
+  tolls: CircleDollarSign,
+  parking: ParkingSquare,
+  inspection: SearchCheck,
+  washing: Droplets,
+  parts: Car,
+  fines: Siren,
+  roadside_assistance: LifeBuoy,
+  other: Receipt,
+};
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const formatCategory = (category: string) => category.replace(/_/g, " ");
@@ -141,23 +180,26 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
   };
 
   const total = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+  const byCategory = Object.entries(
+    expenses.reduce<Record<string, number>>((acc, e) => {
+      acc[e.category] = (acc[e.category] ?? 0) + Number(e.amount);
+      return acc;
+    }, {})
+  ).sort((a, b) => b[1] - a[1]);
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">Expenses</h2>
-          {expenses.length > 0 && <p className="text-sm text-slate-500">Total: {total.toFixed(2)}</p>}
-        </div>
-        <button
-          onClick={openAddModal}
-          className="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors"
-        >
-          + Add Expense
-        </button>
-      </div>
+      <SectionHeader
+        title="Expenses"
+        subtitle="Fuel, insurance, repairs and everything else this car costs."
+        action={
+          <button onClick={openAddModal} className="btn btn-primary">
+            <Plus size={16} /> Add expense
+          </button>
+        }
+      />
 
-      {listError && <p className="text-red-600 text-sm mb-4">{listError}</p>}
+      {listError && <p className="alert-error mb-4">{listError}</p>}
 
       <input
         ref={receiptInputRef}
@@ -172,87 +214,110 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
       />
 
       {loading ? (
-        <p className="text-slate-500 text-sm">Loading...</p>
+        <Spinner />
       ) : expenses.length === 0 ? (
-        <Card>
-          <p className="text-slate-500 text-sm">No expenses logged yet.</p>
-        </Card>
+        <EmptyState icon={Receipt} title="No expenses yet" text="Add fuel, insurance, parts and more to see where the money goes." />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {expenses.map((expense) => (
-            <Card key={expense.id}>
-              <div className="flex items-start justify-between">
-                <span className="capitalize font-medium text-slate-900">{formatCategory(expense.category)}</span>
-                <div className="flex gap-2 text-sm">
-                  <button onClick={() => openEditModal(expense)} className="text-slate-400 hover:text-brand-600">
-                    Edit
-                  </button>
-                  <button onClick={() => handleDelete(expense)} className="text-slate-400 hover:text-red-600">
-                    Delete
-                  </button>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Card className="h-fit lg:order-2">
+            <p className="text-xs uppercase tracking-wide text-muted">Total spent</p>
+            <p className="mt-1 text-3xl font-semibold text-fg">{total.toFixed(2)}</p>
+            <div className="mt-5 space-y-3">
+              {byCategory.map(([category, amount]) => (
+                <div key={category}>
+                  <div className="mb-1 flex justify-between text-xs">
+                    <span className="capitalize text-fg-soft">{formatCategory(category)}</span>
+                    <span className="text-muted">{amount.toFixed(2)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+                    <div
+                      className="h-full rounded-full bg-linear-to-r from-brand-500 to-cyan-400"
+                      style={{ width: `${(amount / total) * 100}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
-              <p className="text-lg font-semibold text-slate-900 mt-1">{Number(expense.amount).toFixed(2)}</p>
-              <p className="text-sm text-slate-500">{new Date(expense.date).toLocaleDateString()}</p>
-              {recordTitle(expense.maintenanceRecordId) && (
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {expense.createdFromRecord ? "Auto-created from record" : "Record"}:{" "}
-                  {recordTitle(expense.maintenanceRecordId)}
-                </p>
-              )}
-              {expense.description && <p className="text-sm text-slate-600 mt-2">{expense.description}</p>}
+              ))}
+            </div>
+          </Card>
 
-              <div className="flex items-center gap-3 mt-2">
-                {expense.receiptUrl && (
-                  <>
-                    <a
-                      href={expense.receiptUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm text-brand-600 hover:underline"
-                    >
-                      View receipt
-                    </a>
-                    <button
-                      onClick={() => handleRemoveReceipt(expense.id)}
-                      className="text-sm text-slate-400 hover:text-red-600"
-                    >
-                      Remove
-                    </button>
-                  </>
-                )}
-                <button
-                  onClick={() => triggerReceiptUpload(expense.id)}
-                  disabled={uploadingId === expense.id}
-                  className="text-sm text-slate-500 hover:text-brand-600 disabled:opacity-50"
-                >
-                  {uploadingId === expense.id
-                    ? "Uploading..."
-                    : expense.receiptUrl
-                      ? "Replace receipt"
-                      : "Add receipt"}
-                </button>
-              </div>
-            </Card>
-          ))}
+          <div className="card divide-y divide-line p-0 lg:order-1 lg:col-span-2">
+            {expenses.map((expense) => {
+              const Icon = CATEGORY_ICONS[expense.category];
+              return (
+                <div key={expense.id} className="flex items-start gap-4 p-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-3 text-brand-400">
+                    <Icon size={18} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium capitalize text-fg">{formatCategory(expense.category)}</p>
+                        <p className="text-xs text-muted">
+                          {new Date(expense.date).toLocaleDateString()}
+                          {expense.description && ` · ${expense.description}`}
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-semibold text-fg">{Number(expense.amount).toFixed(2)}</p>
+                    </div>
+
+                    {recordTitle(expense.maintenanceRecordId) && (
+                      <span className="chip mt-2 bg-brand-500/10 text-brand-300 ring-1 ring-inset ring-brand-500/20">
+                        <Wrench size={11} />
+                        {expense.createdFromRecord ? "Auto from service" : "Service"}: {recordTitle(expense.maintenanceRecordId)}
+                      </span>
+                    )}
+
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      {expense.receiptUrl && (
+                        <>
+                          <a href={expense.receiptUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm text-brand-400">
+                            <FileText size={14} /> Receipt
+                          </a>
+                          <button
+                            onClick={() => handleRemoveReceipt(expense.id)}
+                            className="btn btn-ghost btn-sm hover:text-rose-400"
+                          >
+                            <X size={14} /> Remove
+                          </button>
+                        </>
+                      )}
+                      <button
+                        onClick={() => triggerReceiptUpload(expense.id)}
+                        disabled={uploadingId === expense.id}
+                        className="btn btn-ghost btn-sm"
+                      >
+                        <Paperclip size={14} />
+                        {uploadingId === expense.id ? "Uploading..." : expense.receiptUrl ? "Replace" : "Attach receipt"}
+                      </button>
+                      <span className="flex-1" />
+                      <button onClick={() => openEditModal(expense)} className="icon-btn" aria-label="Edit expense">
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(expense)}
+                        className="icon-btn hover:text-rose-400"
+                        aria-label="Delete expense"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
       {editingExpense && (
-        <Modal
-          title={editingExpense === "new" ? "Add Expense" : "Edit Expense"}
-          onClose={() => setEditingExpense(null)}
-        >
-          {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+        <Modal title={editingExpense === "new" ? "Add expense" : "Edit expense"} onClose={() => setEditingExpense(null)}>
+          {error && <p className="alert-error mb-4">{error}</p>}
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Category</label>
-              <select
-                {...register("category")}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm capitalize focus:outline-none focus:border-brand-500"
-              >
+              <label className="label">Category</label>
+              <select {...register("category")} className="input capitalize">
                 {EXPENSE_CATEGORIES.map((category) => (
-                  <option key={category} value={category} className="capitalize">
+                  <option key={category} value={category}>
                     {formatCategory(category)}
                   </option>
                 ))}
@@ -261,31 +326,20 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Amount</label>
-                <input
-                  inputMode="decimal"
-                  {...register("amount")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.amount && <p className="text-red-600 text-xs mt-1">{errors.amount.message}</p>}
+                <label className="label">Amount</label>
+                <input inputMode="decimal" {...register("amount")} placeholder="0.00" className="input" />
+                {errors.amount && <p className="field-error">{errors.amount.message}</p>}
               </div>
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Date</label>
-                <input
-                  type="date"
-                  {...register("date")}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-                />
-                {errors.date && <p className="text-red-600 text-xs mt-1">{errors.date.message}</p>}
+                <label className="label">Date</label>
+                <input type="date" {...register("date")} className="input" />
+                {errors.date && <p className="field-error">{errors.date.message}</p>}
               </div>
             </div>
 
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Maintenance record (optional)</label>
-              <select
-                {...register("maintenanceRecordId")}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              >
+              <label className="label">Linked service (optional)</label>
+              <select {...register("maintenanceRecordId")} className="input">
                 <option value="">None</option>
                 {records.map((record) => (
                   <option key={record.id} value={record.id}>
@@ -296,20 +350,13 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
             </div>
 
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Description</label>
-              <input
-                {...register("description")}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              />
-              {errors.description && <p className="text-red-600 text-xs mt-1">{errors.description.message}</p>}
+              <label className="label">Description (optional)</label>
+              <input {...register("description")} className="input" />
+              {errors.description && <p className="field-error">{errors.description.message}</p>}
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2 bg-brand-600 text-white rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50"
-            >
-              {isSubmitting ? "Saving..." : editingExpense === "new" ? "Add Expense" : "Save Changes"}
+            <button type="submit" disabled={isSubmitting} className="btn btn-primary mt-2 w-full py-2.5">
+              {isSubmitting ? "Saving..." : editingExpense === "new" ? "Add expense" : "Save changes"}
             </button>
           </form>
         </Modal>
