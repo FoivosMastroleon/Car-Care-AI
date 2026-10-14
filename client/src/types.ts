@@ -141,3 +141,17 @@ export type ChatExchange = {
   userMessage: ChatMessage;
   assistantMessage: ChatMessage;
 };
+
+export type AdminStats = {
+  totalUsers: number;
+  newUsersLast30Days: number;
+  usersByRole: Record<UserRole, number>;
+  totalVehicles: number;
+  totalMaintenanceRecords: number;
+  totalExpenses: number;
+  totalExpenseAmount: string;
+  systemRules: number;
+  customRules: number;
+  totalConversations: number;
+  aiMessagesToday: number;
+};

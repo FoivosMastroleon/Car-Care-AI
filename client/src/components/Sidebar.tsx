@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Car, LayoutDashboard, LogOut, Menu, Sparkles, X } from "lucide-react";
+import { Car, CarFront, LayoutDashboard, ListChecks, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from "lucide-react";
 import { useAuth } from "@/context/AuthProvider";
 import Logo from "@/components/Logo";
 
@@ -8,6 +8,13 @@ const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/vehicles", label: "Vehicles", icon: Car, end: false },
   { to: "/assistant", label: "AI Assistant", icon: Sparkles, end: false },
+];
+
+const ADMIN_ITEMS = [
+  { to: "/admin", label: "Overview", icon: ShieldCheck, end: true },
+  { to: "/admin/users", label: "Users", icon: Users, end: false },
+  { to: "/admin/rules", label: "System rules", icon: ListChecks, end: false },
+  { to: "/admin/vehicles", label: "All vehicles", icon: CarFront, end: false },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -38,13 +45,25 @@ const Sidebar = () => {
         <Logo />
       </div>
 
-      <nav className="flex-1 space-y-1 px-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3">
         {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={linkClass}>
             <Icon size={18} />
             {label}
           </NavLink>
         ))}
+
+        {user?.role === "admin" && (
+          <>
+            <p className="px-3 pb-1 pt-6 text-[11px] font-semibold uppercase tracking-wide text-faint">Admin</p>
+            {ADMIN_ITEMS.map(({ to, label, icon: Icon, end }) => (
+              <NavLink key={to} to={to} end={end} className={linkClass}>
+                <Icon size={18} />
+                {label}
+              </NavLink>
+            ))}
+          </>
+        )}
       </nav>
 
       <div className="border-t border-line p-3">

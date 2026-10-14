@@ -1,6 +1,6 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { login, register } from "@/api/auth";
+import { getMe, login, register } from "@/api/auth";
 import type { LoginFields, RegisterFields } from "@/schemas/auth";
 import type { User } from "@/types";
 
@@ -29,16 +29,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(newUser);
   };
 
+  // The stored user can be stale (e.g. an admin changed the role), so refresh it from the server.
+  useEffect(() => {
+    if (!token) return;
+    getMe()
+      .then((freshUser) => {
+        localStorage.setItem("user", JSON.stringify(freshUser));
+        setUser(freshUser);
+      })
+      .catch(() => {});
+  }, [token]);
+
   const loginUser = async (fields: LoginFields) => {
     const res = await login(fields);
-        saveAuth(res.user, res.accessToken);
-
+    saveAuth(res.user, res.accessToken);
   };
 
   const registerUser = async (fields: RegisterFields) => {
     const res = await register(fields);
-        saveAuth(res.user, res.accessToken);
-
+    saveAuth(res.user, res.accessToken);
   };
 
   const logoutUser = () => {

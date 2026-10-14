@@ -7,6 +7,10 @@ import RegisterPage from "@/pages/RegisterPage";
 import VehiclesPage from "@/pages/vehicles/VehiclesPage";
 import VehicleDetailPage from "@/pages/vehicles/VehicleDetailPage";
 import AssistantPage from "@/pages/AssistantPage";
+import AdminOverviewPage from "@/pages/admin/AdminOverviewPage";
+import AdminUsersPage from "@/pages/admin/AdminUsersPage";
+import AdminRulesPage from "@/pages/admin/AdminRulesPage";
+import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
 
 function App() {
   return (
@@ -21,6 +25,13 @@ function App() {
           <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/assistant/:conversationId" element={<AssistantPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+          <Route path="/admin" element={<AdminOverviewPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/rules" element={<AdminRulesPage />} />
+          <Route path="/admin/vehicles" element={<AdminVehiclesPage />} />
         </Route>
       </Route>
     </Routes>

@@ -10,9 +10,14 @@ from src.schemas.vehicle_schema import VehicleSchema
 from src.schemas.maintenance_rule_schema import MaintenanceRuleSchema
 from src.schemas.maintenance_record_schema import MaintenanceRecordSchema
 from src.schemas.expense_schema import ExpenseSchema
-from src.services import user_service, vehicle_service, maintenance_rule_service, maintenance_record_service, expense_service
+from src.schemas.stats_schema import AdminStatsSchema
+from src.services import user_service, vehicle_service, maintenance_rule_service, maintenance_record_service, expense_service, stats_service
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"], dependencies=[Depends(is_admin)])
+
+@router.get("/stats", response_model=AdminStatsSchema)
+def get_stats(db: Session = Depends(get_db)):
+    return stats_service.get_admin_stats(db)
 
 @router.get("/users", response_model=list[UserSchema])
 def list_users(db: Session = Depends(get_db)):
