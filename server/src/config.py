@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_THINKING_LEVEL: str = "minimal"
-    AI_DAILY_MESSAGE_LIMIT: int = 5
+    AI_DAILY_MESSAGE_LIMIT: int = 20
 
 
     FRONTEND_URL: str = "http://localhost:5173"
