@@ -28,6 +28,7 @@ class Vehicle(Base):
     mileage: Mapped[int] = mapped_column(Integer)
     color: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     photo: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    photo_public_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     custom_rules: Mapped[list["MaintenanceRule"]] = relationship("MaintenanceRule", back_populates="vehicle", cascade="all, delete-orphan")

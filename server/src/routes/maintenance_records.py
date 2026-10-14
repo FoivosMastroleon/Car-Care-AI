@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.orm import Session
 
 from src.database import get_db
@@ -31,4 +31,12 @@ def update_maintenance_record(record_id: UUID, data: MaintenanceRecordUpdateSche
 def delete_maintenance_record(record_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     maintenance_record_service.delete_maintenance_record(db, record_id, current_user)
     return {"message": "Maintenance Record deleted successfully"}
+
+@router.put("/api/maintenance-records/{record_id}/receipt", response_model=MaintenanceRecordSchema)
+def upload_maintenance_record_receipt(record_id: UUID, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return maintenance_record_service.upload_maintenance_record_receipt(db, record_id, file, current_user)
+
+@router.delete("/api/maintenance-records/{record_id}/receipt", response_model=MaintenanceRecordSchema)
+def delete_maintenance_record_receipt(record_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return maintenance_record_service.delete_maintenance_record_receipt(db, record_id, current_user)
 

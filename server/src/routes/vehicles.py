@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends 
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.orm import Session
 
 from src.database import get_db
@@ -31,3 +31,11 @@ def update_vehicle(vehicle_id: UUID, data: VehicleUpdateSchema, db: Session = De
 def delete_vehicle(vehicle_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     vehicle_service.delete_vehicle(db, vehicle_id, current_user)
     return {"message": "Vehicle deleted successfully"}
+
+@router.put("/{vehicle_id}/photo", response_model=VehicleSchema)
+def upload_vehicle_photo(vehicle_id: UUID, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return vehicle_service.upload_vehicle_photo(db, vehicle_id, file, current_user)
+
+@router.delete("/{vehicle_id}/photo", response_model=VehicleSchema)
+def delete_vehicle_photo(vehicle_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return vehicle_service.delete_vehicle_photo(db, vehicle_id, current_user)

@@ -46,6 +46,7 @@ class Expense(Base):
     date: Mapped[date_type] = mapped_column(Date, nullable=False)
     description: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     receipt_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    receipt_public_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

@@ -1,4 +1,5 @@
 from uuid import UUID
+from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from src.crud import expense as expense_crud
@@ -9,6 +10,7 @@ from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
 from src.schemas.expense_schema import ExpenseCreateSchema, ExpenseUpdateSchema
 from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError
+from src.utils.cloudinary_upload import DOCUMENT_TYPES, upload_file, delete_file
 
 
 def _get_vehicle_with_access(db: Session, vehicle_id: UUID, current_user: User) -> Vehicle:
@@ -63,7 +65,37 @@ def update_expense(db: Session, vehicle_id: UUID, expense_id: UUID, data: Expens
 
 def delete_expense(db: Session, vehicle_id: UUID, expense_id: UUID, current_user: User) -> None:
     expense = _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
+    receipt_public_id = expense.receipt_public_id
     expense_crud.delete_expense(db, expense)
+
+    if receipt_public_id:
+        delete_file(receipt_public_id)
+
+def upload_expense_receipt(db: Session, vehicle_id: UUID, expense_id: UUID, file: UploadFile, current_user: User) -> Expense:
+    expense = _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
+    uploaded = upload_file(file, "expenses", DOCUMENT_TYPES)
+
+    old_public_id = expense.receipt_public_id
+    expense.receipt_url = uploaded.url
+    expense.receipt_public_id = uploaded.public_id
+    expense = expense_crud.update_expense(db, expense)
+
+    if old_public_id:
+        delete_file(old_public_id)
+    return expense
+
+def delete_expense_receipt(db: Session, vehicle_id: UUID, expense_id: UUID, current_user: User) -> Expense:
+    expense = _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
+    if not expense.receipt_public_id:
+        raise NotFoundError("This expense has no receipt")
+
+    old_public_id = expense.receipt_public_id
+    expense.receipt_url = None
+    expense.receipt_public_id = None
+    expense = expense_crud.update_expense(db, expense)
+
+    delete_file(old_public_id)
+    return expense
 
 def get_all_expenses(db: Session) -> list[Expense]:
     return expense_crud.find_all_expenses(db)

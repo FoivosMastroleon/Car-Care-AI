@@ -1,6 +1,7 @@
 from uuid import UUID
 from datetime import date
 
+from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from src.crud import maintenance_record as maintenance_record_crud
@@ -14,6 +15,7 @@ from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
 from src.schemas.maintenance_record_schema import MaintenanceRecordCreateSchema, MaintenanceRecordUpdateSchema
 from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError
+from src.utils.cloudinary_upload import DOCUMENT_TYPES, upload_file, delete_file
 
 def _get_vehicle_or_404(db:Session, vehicle_id: UUID) -> Vehicle:
     vehicle = vehicle_crud.find_vehicle_by_id(db, vehicle_id)
@@ -95,7 +97,37 @@ def delete_maintenance_record(db: Session, record_id: UUID, current_user: User) 
     record = _get_record_with_access(db, record_id, current_user)
     expense_crud.unlink_maintenance_record_from_expenses(db, record.id)
     reminder_crud.delete_reminders_for_record(db, record.id)
+    receipt_public_id = record.receipt_public_id
     maintenance_record_crud.delete_maintenance_record(db, record)
+
+    if receipt_public_id:
+        delete_file(receipt_public_id)
+
+def upload_maintenance_record_receipt(db: Session, record_id: UUID, file: UploadFile, current_user: User) -> MaintenanceRecord:
+    record = _get_record_with_access(db, record_id, current_user)
+    uploaded = upload_file(file, "maintenance-records", DOCUMENT_TYPES)
+
+    old_public_id = record.receipt_public_id
+    record.receipt_url = uploaded.url
+    record.receipt_public_id = uploaded.public_id
+    record = maintenance_record_crud.update_maintenance_record(db, record)
+
+    if old_public_id:
+        delete_file(old_public_id)
+    return record
+
+def delete_maintenance_record_receipt(db: Session, record_id: UUID, current_user: User) -> MaintenanceRecord:
+    record = _get_record_with_access(db, record_id, current_user)
+    if not record.receipt_public_id:
+        raise NotFoundError("This maintenance record has no receipt")
+
+    old_public_id = record.receipt_public_id
+    record.receipt_url = None
+    record.receipt_public_id = None
+    record = maintenance_record_crud.update_maintenance_record(db, record)
+
+    delete_file(old_public_id)
+    return record
 
 def get_all_maintenance_records(db: Session) -> list[MaintenanceRecord]:
     return maintenance_record_crud.find_all_maintenance_records(db)

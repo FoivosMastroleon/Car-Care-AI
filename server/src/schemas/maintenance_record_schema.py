@@ -19,6 +19,7 @@ class MaintenanceRecordSchema(BaseModel):
     cost: Optional[Decimal] = None
     workshop: Optional[str] = None
     notes: Optional[str] = None
+    receipt_url: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

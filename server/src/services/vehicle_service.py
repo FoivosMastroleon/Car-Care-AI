@@ -1,4 +1,5 @@
 from uuid import UUID
+from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from src.crud import user as user_crud
@@ -7,6 +8,7 @@ from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
 from src.schemas.vehicle_schema import VehicleCreateSchema, VehicleUpdateSchema
 from src.utils.app_error import ConflictError, NotFoundError, ForbiddenError
+from src.utils.cloudinary_upload import IMAGE_TYPES, upload_file, delete_file
 
 
 
@@ -83,4 +85,41 @@ def delete_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> None:
         raise NotFoundError("Vehicle not found")
     if current_user.role != RoleEnum.admin and vehicle.owner_id != current_user.id:
         raise ForbiddenError("You do not have permission to delete this vehicle")
+
+    public_ids = [vehicle.photo_public_id]
+    public_ids += [record.receipt_public_id for record in vehicle.maintenance_records]
+    public_ids += [expense.receipt_public_id for expense in vehicle.expenses]
+
     vehicle_crud.delete_vehicle(db, vehicle)
+
+    for public_id in public_ids:
+        if public_id:
+            delete_file(public_id)
+
+
+def upload_vehicle_photo(db: Session, vehicle_id: UUID, file: UploadFile, current_user: User) -> Vehicle:
+    vehicle = get_vehicle(db, vehicle_id, current_user)
+    uploaded = upload_file(file, "vehicles", IMAGE_TYPES)
+
+    old_public_id = vehicle.photo_public_id
+    vehicle.photo = uploaded.url
+    vehicle.photo_public_id = uploaded.public_id
+    vehicle = vehicle_crud.update_vehicle(db, vehicle)
+
+    if old_public_id:
+        delete_file(old_public_id)
+    return vehicle
+
+
+def delete_vehicle_photo(db: Session, vehicle_id: UUID, current_user: User) -> Vehicle:
+    vehicle = get_vehicle(db, vehicle_id, current_user)
+    if not vehicle.photo_public_id:
+        raise NotFoundError("This vehicle has no photo")
+
+    old_public_id = vehicle.photo_public_id
+    vehicle.photo = None
+    vehicle.photo_public_id = None
+    vehicle = vehicle_crud.update_vehicle(db, vehicle)
+
+    delete_file(old_public_id)
+    return vehicle

@@ -36,6 +36,8 @@ class MaintenanceRecord(Base):
     cost: Mapped[Optional[Decimal]] = mapped_column(Numeric(10,2), nullable=True)
     workshop: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     notes: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    receipt_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    receipt_public_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

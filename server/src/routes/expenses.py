@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.orm import Session
 
 from src.database import get_db
@@ -30,3 +30,11 @@ def update_expense(vehicle_id: UUID, expense_id: UUID, data: ExpenseUpdateSchema
 def delete_expense(vehicle_id: UUID, expense_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     expense_service.delete_expense(db, vehicle_id, expense_id, current_user)
     return {"message": "Expense deleted successfully"}
+
+@router.put("/api/vehicles/{vehicle_id}/expenses/{expense_id}/receipt", response_model=ExpenseSchema)
+def upload_expense_receipt(vehicle_id: UUID, expense_id: UUID, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return expense_service.upload_expense_receipt(db, vehicle_id, expense_id, file, current_user)
+
+@router.delete("/api/vehicles/{vehicle_id}/expenses/{expense_id}/receipt", response_model=ExpenseSchema)
+def delete_expense_receipt(vehicle_id: UUID, expense_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return expense_service.delete_expense_receipt(db, vehicle_id, expense_id, current_user)
