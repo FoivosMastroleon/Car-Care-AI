@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     CLOUDINARY_API_KEY: str = ""
     CLOUDINARY_API_SECRET: str = ""
 
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_THINKING_LEVEL: str = "minimal"
+    AI_DAILY_MESSAGE_LIMIT: int = 5
+
 
     FRONTEND_URL: str = "http://localhost:5173"
     ENVIRONMENT: str = "development" 

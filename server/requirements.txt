@@ -10,3 +10,4 @@ python-dotenv
 email-validator
 python-multipart
 cloudinary
+google-genai

@@ -11,6 +11,8 @@ from src.models.user import User
 from src.models.reminder import Reminder
 from src.database import Base
 from src.models.expense import Expense
+from src.models.conversation import Conversation
+
 
 
 class Vehicle(Base):
@@ -35,5 +37,6 @@ class Vehicle(Base):
     maintenance_records: Mapped[list["MaintenanceRecord"]] = relationship("MaintenanceRecord", back_populates="vehicle", cascade="all, delete-orphan")
     expenses: Mapped[list["Expense"]] = relationship("Expense", back_populates="vehicle", cascade="all, delete-orphan")
     reminders: Mapped[list["Reminder"]] = relationship("Reminder", back_populates="vehicle", cascade="all, delete-orphan")
+    conversations: Mapped[list["Conversation"]] = relationship("Conversation", back_populates="vehicle", cascade="all, delete-orphan")
 
 

@@ -44,3 +44,15 @@ class ConflictError(AppError):
 
     def __init__(self, message: str = "Conflict"):
         super().__init__(message)                
+
+class TooManyRequestsError(AppError):
+    status_code: int = 429
+
+    def __init__(self, message: str = "You have exceeded the daily limit of requests. Please try again tomorrow."):
+        super().__init__(message)
+
+class ServiceUnavailableError(AppError):
+    status_code: int = 503
+
+    def __init__(self, message: str = "Service unavailable"):
+        super().__init__(message)
