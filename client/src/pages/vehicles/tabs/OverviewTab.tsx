@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getMaintenanceStatus } from "@/api/maintenanceStatus";
-import { getMaintenanceTypes } from "@/api/maintenanceTypes";
-import { uploadVehiclePhoto } from "@/api/vehicles";
-import type { MaintenanceStatus, MaintenanceType, Vehicle } from "@/types";
+import { uploadVehiclePhoto, deleteVehiclePhoto } from "@/api/vehicles";
+import type { MaintenanceStatus, Vehicle } from "@/types";
 import Card from "@/components/Card";
 import StatusBadge from "@/components/StatusBadge";
 
@@ -13,30 +12,35 @@ type Props = {
 
 const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
   const [statuses, setStatuses] = useState<MaintenanceStatus[]>([]);
-  const [types, setTypes] = useState<MaintenanceType[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    Promise.all([getMaintenanceStatus(vehicle.id), getMaintenanceTypes()]).then(
-      ([statusData, typeData]) => {
-        setStatuses(statusData);
-        setTypes(typeData);
-        setLoading(false);
-      }
-    );
+    getMaintenanceStatus(vehicle.id)
+      .then(setStatuses)
+      .finally(() => setLoading(false));
   }, [vehicle.id]);
-
-  const typeName = (id: string) => types.find((t) => t.id === id)?.name ?? "Unknown";
 
   const handlePhotoSelected = async (file: File) => {
     setUploading(true);
+    setPhotoError(null);
     try {
-      const updated = await uploadVehiclePhoto(vehicle.id, file);
-      onVehicleChange(updated);
+      onVehicleChange(await uploadVehiclePhoto(vehicle.id, file));
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setPhotoError(null);
+    try {
+      onVehicleChange(await deleteVehiclePhoto(vehicle.id));
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Failed to remove photo");
     }
   };
 
@@ -44,32 +48,40 @@ const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
     <div className="flex flex-col gap-6">
       <Card>
         <div className="flex items-start gap-6">
-          <div className="relative w-32 h-32 shrink-0 group">
-            {vehicle.photo ? (
-              <img src={vehicle.photo} alt="" className="w-32 h-32 object-cover rounded-xl" />
-            ) : (
-              <div className="w-32 h-32 bg-slate-100 rounded-xl flex items-center justify-center text-4xl">
-                🚗
-              </div>
+          <div className="flex flex-col items-center gap-1 shrink-0">
+            <div className="relative w-32 h-32 group">
+              {vehicle.photo ? (
+                <img src={vehicle.photo} alt="" className="w-32 h-32 object-cover rounded-xl" />
+              ) : (
+                <div className="w-32 h-32 bg-slate-100 rounded-xl flex items-center justify-center text-4xl">
+                  🚗
+                </div>
+              )}
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="absolute inset-0 flex items-center justify-center rounded-xl bg-slate-900/0 group-hover:bg-slate-900/50 text-transparent group-hover:text-white text-xs font-medium transition-colors"
+              >
+                {uploading ? "Uploading..." : "Change photo"}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handlePhotoSelected(file);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+            {vehicle.photo && (
+              <button onClick={handleRemovePhoto} className="text-xs text-red-600 hover:underline">
+                Remove photo
+              </button>
             )}
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="absolute inset-0 flex items-center justify-center rounded-xl bg-slate-900/0 group-hover:bg-slate-900/50 text-transparent group-hover:text-white text-xs font-medium transition-colors"
-            >
-              {uploading ? "Uploading..." : "Change photo"}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handlePhotoSelected(file);
-                e.target.value = "";
-              }}
-            />
+            {photoError && <p className="text-xs text-red-600 max-w-32 text-center">{photoError}</p>}
           </div>
           <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
             <div>
@@ -117,25 +129,25 @@ const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
             {statuses.map((status) => (
               <Card key={status.ruleId}>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-medium text-slate-900">{typeName(status.maintenanceType)}</h3>
+                  <h3 className="font-medium text-slate-900">{status.ruleName}</h3>
                   <StatusBadge status={status.status} />
                 </div>
                 <div className="text-sm text-slate-500 space-y-0.5">
-                  {status.remainingKm !== undefined && (
+                  {status.remainingKm != null && (
                     <p>
                       {status.remainingKm >= 0
                         ? `${status.remainingKm.toLocaleString()} km left`
                         : `${Math.abs(status.remainingKm).toLocaleString()} km overdue`}
                     </p>
                   )}
-                  {status.remainingDays !== undefined && (
+                  {status.remainingDays != null && (
                     <p>
                       {status.remainingDays >= 0
                         ? `${status.remainingDays} days left`
                         : `${Math.abs(status.remainingDays)} days overdue`}
                     </p>
                   )}
-                  {!status.lastPerformedAt && <p>No history logged yet</p>}
+                  {!status.lastServiceDate && <p>No history logged yet</p>}
                 </div>
               </Card>
             ))}

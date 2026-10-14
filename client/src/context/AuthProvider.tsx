@@ -31,12 +31,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const loginUser = async (fields: LoginFields) => {
     const res = await login(fields);
-    saveAuth(res.user, res.token);
+        saveAuth(res.user, res.accessToken);
+
   };
 
   const registerUser = async (fields: RegisterFields) => {
     const res = await register(fields);
-    saveAuth(res.user, res.token);
+        saveAuth(res.user, res.accessToken);
+
   };
 
   const logoutUser = () => {

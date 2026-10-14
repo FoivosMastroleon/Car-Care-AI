@@ -161,12 +161,23 @@ const VehiclesPage = () => {
             </div>
 
             <div>
+              <label className="block text-sm text-slate-600 mb-1">VIN</label>
+              <input
+                {...register("vin")}
+                maxLength={17}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase focus:outline-none focus:border-brand-500"
+              />
+              {errors.vin && <p className="text-red-600 text-xs mt-1">{errors.vin.message}</p>}
+            </div>
+
+            <div>
               <label className="block text-sm text-slate-600 mb-1">Mileage (km)</label>
               <input
                 type="number"
                 {...register("mileage")}
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
               />
+              {errors.mileage && <p className="text-red-600 text-xs mt-1">{errors.mileage.message}</p>}
             </div>
 
             <button

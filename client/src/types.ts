@@ -13,49 +13,48 @@ export type FuelType = "petrol" | "diesel" | "hybrid" | "electric" | "lpg";
 
 export type Vehicle = {
   id: string;
-  owner: string;
+  ownerId: string;
   make: string;
   model: string;
   year: number;
-  licensePlate: string;
-  vin?: string;
-  mileage: number;
-  color?: string;
   fuelType: FuelType;
-  photo?: string;
+  licensePlate: string;
+  vin: string;
+  mileage: number;
+  color: string | null;
+  photo: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
-export type MaintenanceType = {
-  id: string;
-  name: string;
-  description?: string;
-  defaultIntervalKm?: number;
-  defaultIntervalMonths?: number;
-  createdAt: string;
-  updatedAt: string;
-};
+export type RuleScope = "system" | "custom";
 
 export type MaintenanceRule = {
   id: string;
-  vehicle: string;
-  maintenanceType: string;
-  intervalKm?: number;
-  intervalMonths?: number;
-  active: boolean;
+  scope: RuleScope;
+  vehicleId: string | null;
+  fuelType: string | null;
+  category: string | null;
+  ruleName: string;
+  description: string | null;
+  intervalKm: number | null;
+  intervalMonths: number | null;
   createdAt: string;
   updatedAt: string;
 };
 
 export type MaintenanceRecord = {
   id: string;
-  vehicle: string;
-  maintenanceType: string;
-  performedAt: string;
+  vehicleId: string;
+  ruleId: string | null;
+  title: string;
+  description: string | null;
+  serviceDate: string;
   mileageAtService: number;
-  notes?: string;
-  receiptUrl?: string;
+  cost: string | null;
+  workshop: string | null;
+  notes: string | null;
+  receiptUrl: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -76,13 +75,13 @@ export type ExpenseCategory =
 
 export type Expense = {
   id: string;
-  vehicle: string;
+  vehicleId: string;
+  maintenanceRecordId: string | null;
   category: ExpenseCategory;
-  amount: number;
+  amount: string;
   date: string;
-  description?: string;
-  maintenanceRecord?: string;
-  receiptUrl?: string;
+  description: string | null;
+  receiptUrl: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -91,12 +90,13 @@ export type ReminderStatus = "due_soon" | "overdue";
 
 export type Reminder = {
   id: string;
-  vehicle: string;
-  maintenanceRule: string;
+  vehicleId: string;
+  maintenanceRuleId: string;
+  baselineRecordId: string;
   status: ReminderStatus;
-  baselineRecord: string;
   dismissed: boolean;
-  dismissedAt?: string;
+  dismissedByUser: boolean;
+  dismissedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -105,13 +105,38 @@ export type MaintenanceDueStatus = "ok" | "due_soon" | "overdue" | "no_history";
 
 export type MaintenanceStatus = {
   ruleId: string;
-  maintenanceType: string;
-  intervalKm?: number;
-  intervalMonths?: number;
-  lastPerformedAt?: string;
-  lastMileage?: number;
-  lastRecordId?: string;
-  remainingKm?: number;
-  remainingDays?: number;
+  ruleName: string;
+  category: string | null;
+  intervalKm: number | null;
+  intervalMonths: number | null;
+  lastServiceDate: string | null;
+  lastMileage: number | null;
+  lastRecordId: string | null;
+  remainingKm: number | null;
+  remainingDays: number | null;
   status: MaintenanceDueStatus;
+};
+
+export type MessageRole = "user" | "assistant";
+
+export type ChatMessage = {
+  id: string;
+  role: MessageRole;
+  content: string;
+  createdAt: string;
+};
+
+export type Conversation = {
+  id: string;
+  vehicleId: string | null;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ConversationDetail = Conversation & { messages: ChatMessage[] };
+
+export type ChatExchange = {
+  userMessage: ChatMessage;
+  assistantMessage: ChatMessage;
 };
