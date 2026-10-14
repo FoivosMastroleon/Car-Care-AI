@@ -1,11 +1,12 @@
 import axiosInstance from "@/lib/axiosInstance";
 import type { MaintenanceRule } from "@/types";
 
-export type CreateMaintenanceRuleInput = {
-  maintenanceType: string;
-  intervalKm?: number;
-  intervalMonths?: number;
-  active?: boolean;
+export type MaintenanceRuleInput = {
+  ruleName: string;
+  category: string;
+  description: string | null;
+  intervalKm: number | null;
+  intervalMonths: number | null;
 };
 
 export const getMaintenanceRules = (vehicleId: string) =>
@@ -13,19 +14,12 @@ export const getMaintenanceRules = (vehicleId: string) =>
     .get<MaintenanceRule[]>(`/vehicles/${vehicleId}/maintenance-rules`)
     .then((r) => r.data);
 
-export const createMaintenanceRule = (vehicleId: string, data: CreateMaintenanceRuleInput) =>
+export const createMaintenanceRule = (vehicleId: string, data: MaintenanceRuleInput) =>
   axiosInstance
     .post<MaintenanceRule>(`/vehicles/${vehicleId}/maintenance-rules`, data)
     .then((r) => r.data);
 
-export const updateMaintenanceRule = (
-  vehicleId: string,
-  id: string,
-  data: Partial<CreateMaintenanceRuleInput>
-) =>
-  axiosInstance
-    .patch<MaintenanceRule>(`/vehicles/${vehicleId}/maintenance-rules/${id}`, data)
-    .then((r) => r.data);
+export const updateMaintenanceRule = (id: string, data: Partial<MaintenanceRuleInput>) =>
+  axiosInstance.patch<MaintenanceRule>(`/maintenance-rules/${id}`, data).then((r) => r.data);
 
-export const deleteMaintenanceRule = (vehicleId: string, id: string) =>
-  axiosInstance.delete(`/vehicles/${vehicleId}/maintenance-rules/${id}`);
+export const deleteMaintenanceRule = (id: string) => axiosInstance.delete(`/maintenance-rules/${id}`);

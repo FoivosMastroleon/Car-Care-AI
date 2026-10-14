@@ -1,11 +1,15 @@
 import axiosInstance from "@/lib/axiosInstance";
 import type { MaintenanceRecord } from "@/types";
 
-export type CreateMaintenanceRecordInput = {
-  maintenanceType: string;
-  performedAt: string;
+export type MaintenanceRecordInput = {
+  ruleId: string | null;
+  title: string;
+  description: string | null;
+  serviceDate: string;
   mileageAtService: number;
-  notes?: string;
+  cost: string | null;
+  workshop: string | null;
+  notes: string | null;
 };
 
 export const getMaintenanceRecords = (vehicleId: string) =>
@@ -13,29 +17,23 @@ export const getMaintenanceRecords = (vehicleId: string) =>
     .get<MaintenanceRecord[]>(`/vehicles/${vehicleId}/maintenance-records`)
     .then((r) => r.data);
 
-export const createMaintenanceRecord = (vehicleId: string, data: CreateMaintenanceRecordInput) =>
+export const createMaintenanceRecord = (vehicleId: string, data: MaintenanceRecordInput) =>
   axiosInstance
     .post<MaintenanceRecord>(`/vehicles/${vehicleId}/maintenance-records`, data)
     .then((r) => r.data);
 
-export const updateMaintenanceRecord = (
-  vehicleId: string,
-  id: string,
-  data: Partial<CreateMaintenanceRecordInput>
-) =>
-  axiosInstance
-    .patch<MaintenanceRecord>(`/vehicles/${vehicleId}/maintenance-records/${id}`, data)
-    .then((r) => r.data);
+export const updateMaintenanceRecord = (id: string, data: Partial<MaintenanceRecordInput>) =>
+  axiosInstance.patch<MaintenanceRecord>(`/maintenance-records/${id}`, data).then((r) => r.data);
 
-export const deleteMaintenanceRecord = (vehicleId: string, id: string) =>
-  axiosInstance.delete(`/vehicles/${vehicleId}/maintenance-records/${id}`);
+export const deleteMaintenanceRecord = (id: string) => axiosInstance.delete(`/maintenance-records/${id}`);
 
-export const uploadMaintenanceRecordReceipt = (vehicleId: string, id: string, file: File) => {
+export const uploadMaintenanceRecordReceipt = (id: string, file: File) => {
   const formData = new FormData();
-  formData.append("receipt", file);
+  formData.append("file", file);
   return axiosInstance
-    .post<MaintenanceRecord>(`/vehicles/${vehicleId}/maintenance-records/${id}/receipt`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    })
+    .put<MaintenanceRecord>(`/maintenance-records/${id}/receipt`, formData)
     .then((r) => r.data);
 };
+
+export const deleteMaintenanceRecordReceipt = (id: string) =>
+  axiosInstance.delete<MaintenanceRecord>(`/maintenance-records/${id}/receipt`).then((r) => r.data);

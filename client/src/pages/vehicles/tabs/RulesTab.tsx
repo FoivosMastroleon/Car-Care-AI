@@ -7,21 +7,22 @@ import {
   updateMaintenanceRule,
   deleteMaintenanceRule,
 } from "@/api/maintenanceRules";
-import { getMaintenanceTypes } from "@/api/maintenanceTypes";
 import {
   createMaintenanceRuleSchema,
   type CreateMaintenanceRuleFields,
 } from "@/schemas/maintenanceRule";
-import type { MaintenanceRule, MaintenanceType } from "@/types";
+import { useAuth } from "@/context/AuthProvider";
+import type { MaintenanceRule } from "@/types";
 import Card from "@/components/Card";
 import Modal from "@/components/Modal";
 
 const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
+  const { user } = useAuth();
   const [rules, setRules] = useState<MaintenanceRule[]>([]);
-  const [types, setTypes] = useState<MaintenanceType[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingRule, setEditingRule] = useState<MaintenanceRule | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
 
   const {
     register,
@@ -34,31 +35,33 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
 
   const load = async () => {
     setLoading(true);
-    const [ruleData, typeData] = await Promise.all([
-      getMaintenanceRules(vehicleId),
-      getMaintenanceTypes(),
-    ]);
-    setRules(ruleData);
-    setTypes(typeData);
-    setLoading(false);
+    try {
+      setRules(await getMaintenanceRules(vehicleId));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     load();
   }, [vehicleId]);
 
-  const typeName = (id: string) => types.find((t) => t.id === id)?.name ?? "Unknown";
+  const canEdit = (rule: MaintenanceRule) => rule.scope === "custom" || user?.role === "admin";
 
   const openAddModal = () => {
-    reset({ maintenanceType: "", intervalKm: "", intervalMonths: "" });
+    setError(null);
+    reset({ ruleName: "", category: "", description: "", intervalKm: "", intervalMonths: "" });
     setEditingRule("new");
   };
 
   const openEditModal = (rule: MaintenanceRule) => {
+    setError(null);
     reset({
-      maintenanceType: rule.maintenanceType,
-      intervalKm: rule.intervalKm ? String(rule.intervalKm) : "",
-      intervalMonths: rule.intervalMonths ? String(rule.intervalMonths) : "",
+      ruleName: rule.ruleName,
+      category: rule.category ?? "",
+      description: rule.description ?? "",
+      intervalKm: rule.intervalKm != null ? String(rule.intervalKm) : "",
+      intervalMonths: rule.intervalMonths != null ? String(rule.intervalMonths) : "",
     });
     setEditingRule(rule);
   };
@@ -66,13 +69,15 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
   const onSubmit = async (data: CreateMaintenanceRuleFields) => {
     setError(null);
     const payload = {
-      maintenanceType: data.maintenanceType,
-      intervalKm: data.intervalKm ? Number(data.intervalKm) : undefined,
-      intervalMonths: data.intervalMonths ? Number(data.intervalMonths) : undefined,
+      ruleName: data.ruleName,
+      category: data.category,
+      description: data.description || null,
+      intervalKm: data.intervalKm ? Number(data.intervalKm) : null,
+      intervalMonths: data.intervalMonths ? Number(data.intervalMonths) : null,
     };
     try {
       if (editingRule && editingRule !== "new") {
-        await updateMaintenanceRule(vehicleId, editingRule.id, payload);
+        await updateMaintenanceRule(editingRule.id, payload);
       } else {
         await createMaintenanceRule(vehicleId, payload);
       }
@@ -83,9 +88,15 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteMaintenanceRule(vehicleId, id);
-    await load();
+  const handleDelete = async (rule: MaintenanceRule) => {
+    if (!window.confirm(`Delete the rule "${rule.ruleName}"?`)) return;
+    setListError(null);
+    try {
+      await deleteMaintenanceRule(rule.id);
+      await load();
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : "Failed to delete rule");
+    }
   };
 
   return (
@@ -100,6 +111,8 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
         </button>
       </div>
 
+      {listError && <p className="text-red-600 text-sm mb-4">{listError}</p>}
+
       {loading ? (
         <p className="text-slate-500 text-sm">Loading...</p>
       ) : rules.length === 0 ? (
@@ -110,26 +123,35 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {rules.map((rule) => (
             <Card key={rule.id}>
-              <div className="flex items-start justify-between">
-                <h3 className="font-medium text-slate-900">{typeName(rule.maintenanceType)}</h3>
-                <div className="flex gap-2 text-sm">
-                  <button
-                    onClick={() => openEditModal(rule)}
-                    className="text-slate-400 hover:text-brand-600"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(rule.id)}
-                    className="text-slate-400 hover:text-red-600"
-                  >
-                    Delete
-                  </button>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-medium text-slate-900">{rule.ruleName}</h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full ${
+                        rule.scope === "system" ? "bg-slate-100 text-slate-600" : "bg-brand-50 text-brand-700"
+                      }`}
+                    >
+                      {rule.scope === "system" ? "System" : "Custom"}
+                    </span>
+                    {rule.category && <span className="text-xs text-slate-400 capitalize">{rule.category}</span>}
+                  </div>
                 </div>
+                {canEdit(rule) && (
+                  <div className="flex gap-2 text-sm">
+                    <button onClick={() => openEditModal(rule)} className="text-slate-400 hover:text-brand-600">
+                      Edit
+                    </button>
+                    <button onClick={() => handleDelete(rule)} className="text-slate-400 hover:text-red-600">
+                      Delete
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="text-sm text-slate-500 mt-1 space-y-0.5">
-                {rule.intervalKm && <p>Every {rule.intervalKm.toLocaleString()} km</p>}
-                {rule.intervalMonths && <p>Every {rule.intervalMonths} months</p>}
+              <div className="text-sm text-slate-500 mt-2 space-y-0.5">
+                {rule.intervalKm != null && <p>Every {rule.intervalKm.toLocaleString()} km</p>}
+                {rule.intervalMonths != null && <p>Every {rule.intervalMonths} months</p>}
+                {rule.description && <p className="text-slate-600">{rule.description}</p>}
               </div>
             </Card>
           ))}
@@ -144,21 +166,23 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
           {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div>
-              <label className="block text-sm text-slate-600 mb-1">Maintenance type</label>
-              <select
-                {...register("maintenanceType")}
+              <label className="block text-sm text-slate-600 mb-1">Name</label>
+              <input
+                {...register("ruleName")}
+                placeholder="e.g. Timing belt replacement"
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
-              >
-                <option value="">Select a type</option>
-                {types.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.name}
-                  </option>
-                ))}
-              </select>
-              {errors.maintenanceType && (
-                <p className="text-red-600 text-xs mt-1">{errors.maintenanceType.message}</p>
-              )}
+              />
+              {errors.ruleName && <p className="text-red-600 text-xs mt-1">{errors.ruleName.message}</p>}
+            </div>
+
+            <div>
+              <label className="block text-sm text-slate-600 mb-1">Category</label>
+              <input
+                {...register("category")}
+                placeholder="e.g. engine, brakes, tyres"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
+              />
+              {errors.category && <p className="text-red-600 text-xs mt-1">{errors.category.message}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -180,6 +204,15 @@ const RulesTab = ({ vehicleId }: { vehicleId: string }) => {
               </div>
             </div>
             {errors.intervalKm && <p className="text-red-600 text-xs">{errors.intervalKm.message}</p>}
+
+            <div>
+              <label className="block text-sm text-slate-600 mb-1">Description</label>
+              <textarea
+                {...register("description")}
+                rows={2}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
+              />
+            </div>
 
             <button
               type="submit"

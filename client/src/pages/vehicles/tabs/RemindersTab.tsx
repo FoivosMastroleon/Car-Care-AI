@@ -1,39 +1,35 @@
 import { useEffect, useState } from "react";
 import { getReminders, dismissReminder } from "@/api/reminders";
 import { getMaintenanceRules } from "@/api/maintenanceRules";
-import { getMaintenanceTypes } from "@/api/maintenanceTypes";
-import type { MaintenanceRule, MaintenanceType, Reminder } from "@/types";
+import type { MaintenanceRule, Reminder } from "@/types";
 import Card from "@/components/Card";
 import StatusBadge from "@/components/StatusBadge";
 
 const RemindersTab = ({ vehicleId }: { vehicleId: string }) => {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [rules, setRules] = useState<MaintenanceRule[]>([]);
-  const [types, setTypes] = useState<MaintenanceType[]>([]);
   const [loading, setLoading] = useState(true);
   const [includeDismissed, setIncludeDismissed] = useState(false);
 
   const load = async (showDismissed: boolean) => {
     setLoading(true);
-    const [reminderData, ruleData, typeData] = await Promise.all([
-      getReminders(vehicleId, showDismissed),
-      getMaintenanceRules(vehicleId),
-      getMaintenanceTypes(),
-    ]);
-    setReminders(reminderData);
-    setRules(ruleData);
-    setTypes(typeData);
-    setLoading(false);
+    try {
+      const [reminderData, ruleData] = await Promise.all([
+        getReminders(vehicleId, showDismissed),
+        getMaintenanceRules(vehicleId),
+      ]);
+      setReminders(reminderData);
+      setRules(ruleData);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     load(includeDismissed);
   }, [vehicleId, includeDismissed]);
 
-  const typeNameForRule = (ruleId: string) => {
-    const rule = rules.find((r) => r.id === ruleId);
-    return types.find((t) => t.id === rule?.maintenanceType)?.name ?? "Unknown";
-  };
+  const ruleName = (ruleId: string) => rules.find((r) => r.id === ruleId)?.ruleName ?? "Unknown rule";
 
   const handleDismiss = async (id: string) => {
     await dismissReminder(vehicleId, id);
@@ -65,11 +61,14 @@ const RemindersTab = ({ vehicleId }: { vehicleId: string }) => {
           {reminders.map((reminder) => (
             <Card key={reminder.id}>
               <div className="flex items-center justify-between mb-2">
-                <h3 className="font-medium text-slate-900">{typeNameForRule(reminder.maintenanceRule)}</h3>
+                <h3 className="font-medium text-slate-900">{ruleName(reminder.maintenanceRuleId)}</h3>
                 <StatusBadge status={reminder.status} />
               </div>
               {reminder.dismissed ? (
-                <p className="text-sm text-slate-400">Dismissed</p>
+                <p className="text-sm text-slate-400">
+                  {reminder.dismissedByUser ? "Dismissed" : "Resolved"}
+                  {reminder.dismissedAt && ` · ${new Date(reminder.dismissedAt).toLocaleDateString()}`}
+                </p>
               ) : (
                 <button
                   onClick={() => handleDismiss(reminder.id)}

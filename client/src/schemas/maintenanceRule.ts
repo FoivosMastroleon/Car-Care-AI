@@ -2,7 +2,9 @@ import { z } from "zod";
 
 export const createMaintenanceRuleSchema = z
   .object({
-    maintenanceType: z.string().min(1, "Required"),
+    ruleName: z.string().trim().min(1, "Required").max(100),
+    category: z.string().trim().min(1, "Required").max(50),
+    description: z.string().trim().max(255).optional(),
     intervalKm: z.string().optional(),
     intervalMonths: z.string().optional(),
   })
