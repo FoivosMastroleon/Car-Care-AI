@@ -13,6 +13,7 @@ from src.routes.admin import router as admin_router
 from src.config import settings
 from src.database import create_all_tables
 from src.utils.app_error import AppError
+from src.routes.assistant import router as assistant_router
 
 app = FastAPI()
 app.include_router(auth_router)
@@ -23,6 +24,8 @@ app.include_router(maintenance_status_router)
 app.include_router(expenses_router)
 app.include_router(reminders_router)
 app.include_router(admin_router)
+app.include_router(assistant_router)
+
 
 
 app.add_middleware(
