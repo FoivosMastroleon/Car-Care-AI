@@ -6,6 +6,7 @@ import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import VehiclesPage from "@/pages/vehicles/VehiclesPage";
 import VehicleDetailPage from "@/pages/vehicles/VehicleDetailPage";
+import AssistantPage from "@/pages/AssistantPage";
 
 function App() {
   return (
@@ -18,6 +19,8 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
           <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
+          <Route path="/assistant" element={<AssistantPage />} />
+          <Route path="/assistant/:conversationId" element={<AssistantPage />} />
         </Route>
       </Route>
     </Routes>

@@ -15,6 +15,9 @@ const Navbar = () => {
         <NavLink to="/vehicles" className={linkClass}>
           Vehicles
         </NavLink>
+        <NavLink to="/assistant" className={linkClass}>
+          AI Assistant
+        </NavLink>
       </div>
     </nav>
   );

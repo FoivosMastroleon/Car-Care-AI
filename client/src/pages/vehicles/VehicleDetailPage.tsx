@@ -84,6 +84,12 @@ const VehicleDetailPage = () => {
           {vehicle.make} {vehicle.model}
         </h1>
         <div className="flex gap-2">
+          <Link
+            to={`/assistant?vehicleId=${vehicle.id}`}
+            className="px-3 py-1.5 text-sm font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+          >
+            Ask AI
+          </Link>
           <button
             onClick={openEditModal}
             className="px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition-colors"
