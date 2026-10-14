@@ -17,6 +17,19 @@ def unlink_maintenance_record_from_expenses(db: Session, maintenance_record_id: 
     db.query(Expense).filter(Expense.maintenance_record_id == maintenance_record_id).update({Expense.maintenance_record_id: None})  
 
 
+def find_auto_expenses_for_record(db: Session, maintenance_record_id: UUID) -> list[Expense]:
+    return db.query(Expense).filter(
+        Expense.maintenance_record_id == maintenance_record_id,
+        Expense.created_from_record.is_(True),
+    ).all()
+
+def delete_auto_expenses_for_record(db: Session, maintenance_record_id: UUID) -> None:
+    db.query(Expense).filter(
+        Expense.maintenance_record_id == maintenance_record_id,
+        Expense.created_from_record.is_(True),
+    ).delete()
+
+
 def create_expense(db: Session, expense: Expense) -> Expense:
     db.add(expense)
     db.commit()

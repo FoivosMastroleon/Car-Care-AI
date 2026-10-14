@@ -19,6 +19,7 @@ class ExpenseSchema(CamelModel):
     date: date_type
     description: Optional[str] = None
     receipt_url: Optional[str] = None
+    created_from_record: bool
     created_at: datetime
     updated_at: datetime
 

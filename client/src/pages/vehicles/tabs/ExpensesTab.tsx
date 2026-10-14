@@ -195,7 +195,10 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
               <p className="text-lg font-semibold text-slate-900 mt-1">{Number(expense.amount).toFixed(2)}</p>
               <p className="text-sm text-slate-500">{new Date(expense.date).toLocaleDateString()}</p>
               {recordTitle(expense.maintenanceRecordId) && (
-                <p className="text-xs text-slate-400 mt-0.5">Record: {recordTitle(expense.maintenanceRecordId)}</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {expense.createdFromRecord ? "Auto-created from record" : "Record"}:{" "}
+                  {recordTitle(expense.maintenanceRecordId)}
+                </p>
               )}
               {expense.description && <p className="text-sm text-slate-600 mt-2">{expense.description}</p>}
 

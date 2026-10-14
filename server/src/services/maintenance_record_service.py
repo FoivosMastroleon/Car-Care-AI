@@ -9,6 +9,7 @@ from src.crud import maintenance_rule as maintenance_rule_crud
 from src.crud import vehicle as vehicle_crud
 from src.crud import expense as expense_crud
 from src.crud import reminder as reminder_crud
+from src.models.expense import Expense, ExpenseCategory
 from src.models.maintenance_record import MaintenanceRecord
 from src.models.maintenance_rule import RuleScope
 from src.models.user import User, RoleEnum
@@ -64,7 +65,21 @@ def create_maintenance_record(db: Session, vehicle_id: UUID, data: MaintenanceRe
 
     record = MaintenanceRecord(vehicle_id=vehicle_id, **data.model_dump())
     _sync_vehicle_mileage(vehicle, data.mileage_at_service)
-    return maintenance_record_crud.create_maintenance_record(db, record)
+    record = maintenance_record_crud.create_maintenance_record(db, record)
+
+    if record.cost:
+        expense = Expense(
+            vehicle_id=vehicle_id,
+            maintenance_record_id=record.id,
+            category=ExpenseCategory.maintenance,
+            amount=record.cost,
+            date=record.service_date,
+            description=record.title,
+            created_from_record=True,
+        )
+        expense_crud.create_expense(db, expense)
+
+    return record
 
 def get_maintenance_records_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) ->list[MaintenanceRecord]:
     vehicle = _get_vehicle_or_404(db, vehicle_id)
@@ -95,13 +110,18 @@ def update_maintenance_record(db: Session, record_id: UUID, data: MaintenanceRec
 
 def delete_maintenance_record(db: Session, record_id: UUID, current_user: User) -> None:
     record = _get_record_with_access(db, record_id, current_user)
+
+    auto_expenses = expense_crud.find_auto_expenses_for_record(db, record.id)
+    public_ids = [record.receipt_public_id] + [expense.receipt_public_id for expense in auto_expenses]
+
+    expense_crud.delete_auto_expenses_for_record(db, record.id)
     expense_crud.unlink_maintenance_record_from_expenses(db, record.id)
     reminder_crud.delete_reminders_for_record(db, record.id)
-    receipt_public_id = record.receipt_public_id
     maintenance_record_crud.delete_maintenance_record(db, record)
 
-    if receipt_public_id:
-        delete_file(receipt_public_id)
+    for public_id in public_ids:
+        if public_id:
+            delete_file(public_id)
 
 def upload_maintenance_record_receipt(db: Session, record_id: UUID, file: UploadFile, current_user: User) -> MaintenanceRecord:
     record = _get_record_with_access(db, record_id, current_user)

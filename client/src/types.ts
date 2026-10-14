@@ -82,6 +82,7 @@ export type Expense = {
   date: string;
   description: string | null;
   receiptUrl: string | null;
+  createdFromRecord: boolean;
   createdAt: string;
   updatedAt: string;
 };

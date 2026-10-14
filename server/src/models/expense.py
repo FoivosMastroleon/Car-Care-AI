@@ -4,7 +4,7 @@ from datetime import datetime, timezone, date as date_type
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import String, ForeignKey, DateTime, Date, Numeric, Uuid, Enum
+from sqlalchemy import String, ForeignKey, DateTime, Date, Numeric, Uuid, Enum, Boolean, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -47,6 +47,7 @@ class Expense(Base):
     description: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     receipt_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     receipt_public_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_from_record: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
