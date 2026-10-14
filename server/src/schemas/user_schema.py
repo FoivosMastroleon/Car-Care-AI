@@ -1,6 +1,5 @@
 from uuid import UUID
 from datetime import datetime
-from typing import Optional
 
 from pydantic import EmailStr, ConfigDict, Field
 from src.schemas.base_schema import CamelModel
@@ -32,10 +31,12 @@ class UserSchema(CamelModel):
     updated_at: datetime
 
 
-class UserUpdateSchema(CamelModel):
-    username: Optional[str] = None
-    email: Optional[EmailStr] = None
-    password: Optional[str] = None
+class ProfileUpdateSchema(CamelModel):
+    username: str = Field(min_length=2, max_length=50)
+
+class PasswordChangeSchema(CamelModel):
+    current_password: str
+    new_password: str = Field(min_length=6, max_length=128)
 
 class UserRoleUpdateSchema(CamelModel):
     role: RoleEnum

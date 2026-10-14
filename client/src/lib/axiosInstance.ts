@@ -28,7 +28,8 @@ axiosInstance.interceptors.request.use((config) => {
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isLoginRequest = error.config?.url?.startsWith("/auth/");
+    // A 401 from login/register just means wrong credentials; anywhere else it means the session is over.
+    const isLoginRequest = ["/auth/login", "/auth/register"].includes(error.config?.url ?? "");
     if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");

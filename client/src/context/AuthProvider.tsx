@@ -11,6 +11,7 @@ type AuthContextProps = {
   loginUser: (fields: LoginFields) => Promise<void>;
   registerUser: (fields: RegisterFields) => Promise<void>;
   logoutUser: () => void;
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
@@ -29,14 +30,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(newUser);
   };
 
+  const updateUser = (updatedUser: User) => {
+    localStorage.setItem("user", JSON.stringify(updatedUser));
+    setUser(updatedUser);
+  };
+
   // The stored user can be stale (e.g. an admin changed the role), so refresh it from the server.
   useEffect(() => {
     if (!token) return;
     getMe()
-      .then((freshUser) => {
-        localStorage.setItem("user", JSON.stringify(freshUser));
-        setUser(freshUser);
-      })
+      .then(updateUser)
       .catch(() => {});
   }, [token]);
 
@@ -66,6 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         loginUser,
         registerUser,
         logoutUser,
+        updateUser,
       }}
     >
       {children}

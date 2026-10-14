@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Car, CarFront, LayoutDashboard, ListChecks, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from "lucide-react";
+import {
+  Car,
+  CarFront,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  Menu,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthProvider";
 import Logo from "@/components/Logo";
 
@@ -67,14 +79,26 @@ const Sidebar = () => {
       </nav>
 
       <div className="border-t border-line p-3">
-        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-500 to-cyan-400 text-sm font-semibold text-slate-950">
-            {user?.username.charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-fg">{user?.username}</p>
-            <p className="truncate text-xs capitalize text-muted">{user?.role}</p>
-          </div>
+        <div className="flex items-center gap-1">
+          <NavLink
+            to="/settings"
+            title="Account settings"
+            className={({ isActive }) =>
+              `flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 transition-colors ${
+                isActive ? "bg-surface-2" : "hover:bg-surface-2"
+              }`
+            }
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-500 to-cyan-400 text-sm font-semibold text-slate-950">
+              {user?.username.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-fg">{user?.username}</p>
+              <p className="flex items-center gap-1 truncate text-xs text-muted">
+                <Settings size={11} /> Settings
+              </p>
+            </div>
+          </NavLink>
           <button onClick={handleLogout} className="icon-btn" aria-label="Log out" title="Log out">
             <LogOut size={18} />
           </button>
