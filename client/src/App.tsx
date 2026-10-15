@@ -1,17 +1,22 @@
+import { lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import Layout from "@/components/Layout";
 import ProtectedRoute from "@/components/ProtectedRoute";
+// The first screens people see stay in the main bundle so they appear without an extra download.
 import HomePage from "@/pages/HomePage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
-import VehiclesPage from "@/pages/vehicles/VehiclesPage";
-import VehicleDetailPage from "@/pages/vehicles/VehicleDetailPage";
-import AssistantPage from "@/pages/AssistantPage";
-import SettingsPage from "@/pages/SettingsPage";
-import AdminOverviewPage from "@/pages/admin/AdminOverviewPage";
-import AdminUsersPage from "@/pages/admin/AdminUsersPage";
-import AdminRulesPage from "@/pages/admin/AdminRulesPage";
-import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
+
+// Every other page is downloaded the first time someone opens it. The admin pages never reach
+// owners' browsers, and the chat page (with react-markdown) loads only when the chat is opened.
+const VehiclesPage = lazy(() => import("@/pages/vehicles/VehiclesPage"));
+const VehicleDetailPage = lazy(() => import("@/pages/vehicles/VehicleDetailPage"));
+const AssistantPage = lazy(() => import("@/pages/AssistantPage"));
+const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
+const AdminOverviewPage = lazy(() => import("@/pages/admin/AdminOverviewPage"));
+const AdminUsersPage = lazy(() => import("@/pages/admin/AdminUsersPage"));
+const AdminRulesPage = lazy(() => import("@/pages/admin/AdminRulesPage"));
+const AdminVehiclesPage = lazy(() => import("@/pages/admin/AdminVehiclesPage"));
 
 function App() {
   return (
