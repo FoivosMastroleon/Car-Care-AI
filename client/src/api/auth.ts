@@ -1,12 +1,6 @@
 import axiosInstance from "@/lib/axiosInstance";
 import type { LoginFields, RegisterFields } from "@/schemas/auth";
-import type { User } from "@/types";
-
-type AuthResponse = {
-  accessToken: string;
-  tokenType: string;
-  user: User;
-};
+import type { AuthResponse, User } from "@/types";
 
 export const register = (data: RegisterFields) =>
   axiosInstance.post<AuthResponse>("/auth/register", data).then((r) => r.data);
@@ -14,6 +8,8 @@ export const register = (data: RegisterFields) =>
 
 export const login = (data: LoginFields) =>
   axiosInstance.post<AuthResponse>("/auth/login", data).then((r) => r.data);
+
+export const logout = () => axiosInstance.post("/auth/logout");
 
 export const getMe = () => axiosInstance.get<User>("/auth/me").then((r) => r.data);
 

@@ -9,6 +9,12 @@ export type User = {
   updatedAt: string;
 };
 
+export type AuthResponse = {
+  accessToken: string;
+  tokenType: string;
+  user: User;
+};
+
 export type FuelType = "petrol" | "diesel" | "hybrid" | "electric" | "lpg";
 
 export type Vehicle = {

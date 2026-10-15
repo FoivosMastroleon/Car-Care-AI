@@ -46,8 +46,8 @@ const Sidebar = () => {
     setOpen(false);
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    logoutUser();
+  const handleLogout = async () => {
+    await logoutUser();
     navigate("/login");
   };
 

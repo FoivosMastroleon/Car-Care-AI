@@ -1,9 +1,19 @@
 import { Outlet } from "react-router-dom";
 import Sidebar from "@/components/Sidebar";
+import Spinner from "@/components/Spinner";
 import { useAuth } from "@/context/AuthProvider";
 
 const Layout = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  // Wait for the session check, otherwise a logged-in user is sent to /login on every reload.
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (

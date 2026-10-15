@@ -1,62 +1,64 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { getMe, login, register } from "@/api/auth";
+import { login, logout, register } from "@/api/auth";
+import { refreshSession, setAccessToken, setSessionListener } from "@/lib/axiosInstance";
 import type { LoginFields, RegisterFields } from "@/schemas/auth";
 import type { User } from "@/types";
 
 type AuthContextProps = {
   user: User | null;
-  token: string | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   loginUser: (fields: LoginFields) => Promise<void>;
   registerUser: (fields: RegisterFields) => Promise<void>;
-  logoutUser: () => void;
+  logoutUser: () => Promise<void>;
   updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem("token"));
-  const [user, setUser] = useState<User | null>(() => {
-    const stored = localStorage.getItem("user");
-    return stored ? (JSON.parse(stored) as User) : null;
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const saveAuth = (newUser: User, newToken: string) => {
-    localStorage.setItem("token", newToken);
-    localStorage.setItem("user", JSON.stringify(newUser));
-    setToken(newToken);
+  // On page load the access token is gone (it lives only in memory), so try the refresh cookie.
+  // The refresh response also carries a fresh copy of the user, so a changed role shows up here.
+  useEffect(() => {
+    setSessionListener({ onRefreshed: setUser, onExpired: () => setUser(null) });
+
+    // Older versions kept the token in localStorage; it no longer works and should not linger.
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    refreshSession()
+      .catch(() => setUser(null))
+      .finally(() => setIsLoading(false));
+
+    return () => setSessionListener(null);
+  }, []);
+
+  const startSession = (newUser: User, newToken: string) => {
+    setAccessToken(newToken);
     setUser(newUser);
   };
 
-  const updateUser = (updatedUser: User) => {
-    localStorage.setItem("user", JSON.stringify(updatedUser));
-    setUser(updatedUser);
-  };
-
-  // The stored user can be stale (e.g. an admin changed the role), so refresh it from the server.
-  useEffect(() => {
-    if (!token) return;
-    getMe()
-      .then(updateUser)
-      .catch(() => {});
-  }, [token]);
-
   const loginUser = async (fields: LoginFields) => {
     const res = await login(fields);
-    saveAuth(res.user, res.accessToken);
+    startSession(res.user, res.accessToken);
   };
 
   const registerUser = async (fields: RegisterFields) => {
     const res = await register(fields);
-    saveAuth(res.user, res.accessToken);
+    startSession(res.user, res.accessToken);
   };
 
-  const logoutUser = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setToken(null);
+  const logoutUser = async () => {
+    try {
+      await logout();
+    } catch {
+      // Even if the server is unreachable, the user must end up logged out here.
+    }
+    setAccessToken(null);
     setUser(null);
   };
 
@@ -64,12 +66,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     <AuthContext.Provider
       value={{
         user,
-        token,
-        isAuthenticated: !!token,
+        isAuthenticated: !!user,
+        isLoading,
         loginUser,
         registerUser,
         logoutUser,
-        updateUser,
+        updateUser: setUser,
       }}
     >
       {children}
