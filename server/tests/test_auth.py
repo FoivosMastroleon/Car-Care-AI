@@ -26,6 +26,34 @@ def test_register_duplicate_email_returns_409(client):
     assert response.json()["detail"] == "Email already exists"
 
 
+def test_register_stores_email_in_lowercase(client):
+    response = register(client, email="  Nikos@Example.COM ")
+
+    assert response.json()["user"]["email"] == "nikos@example.com"
+
+
+def test_register_same_email_with_other_case_returns_409(client):
+    register(client)
+    response = register(client, username="other", email="NIKOS@example.com")
+
+    assert response.status_code == 409
+
+
+def test_login_ignores_email_case(client):
+    register(client)
+    response = client.post("/api/auth/login", json={"email": "Nikos@Example.com", "password": USER["password"]})
+
+    assert response.status_code == 200
+
+
+def test_admin_created_user_email_is_lowercase(client, admin_headers):
+    response = client.post("/api/admin/users", json={
+        "username": "maria", "email": "Maria@Example.com", "password": "secret123",
+    }, headers=admin_headers)
+
+    assert response.json()["email"] == "maria@example.com"
+
+
 def test_register_short_password_returns_422(client):
     response = register(client, password="123")
 

@@ -76,11 +76,11 @@ def _check_login_limits(db: Session, email: str, ip_address: str, now: datetime)
 
 
 def login(db: Session, data: UserLoginSchema, ip_address: str) -> tuple[User, str, str]:
-    email = data.email.strip().lower()
+    email = data.email
     now = datetime.now(timezone.utc)
     _check_login_limits(db, email, ip_address, now)
 
-    user = user_crud.find_user_by_email(db, data.email)
+    user = user_crud.find_user_by_email(db, email)
     # Always run bcrypt, so an unknown email is as slow as a wrong password.
     password_ok = verify_password(data.password, user.password_hash if user else DUMMY_PASSWORD_HASH)
     if not user or not password_ok:
