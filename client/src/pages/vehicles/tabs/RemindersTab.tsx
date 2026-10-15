@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, BellOff, CheckCircle2, Clock } from "lucide-react";
 import { getReminders, dismissReminder } from "@/api/reminders";
 import { getMaintenanceRules } from "@/api/maintenanceRules";
-import type { MaintenanceRule, Reminder } from "@/types";
+import type { Reminder, VehicleMaintenanceRule } from "@/types";
+import { ruleKind } from "@/lib/rules";
+import RuleKindChip from "@/components/RuleKindChip";
 import EmptyState from "@/components/EmptyState";
 import SectionHeader from "@/components/SectionHeader";
 import Spinner from "@/components/Spinner";
@@ -10,7 +12,7 @@ import StatusBadge from "@/components/StatusBadge";
 
 const RemindersTab = ({ vehicleId }: { vehicleId: string }) => {
   const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [rules, setRules] = useState<MaintenanceRule[]>([]);
+  const [rules, setRules] = useState<VehicleMaintenanceRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [includeDismissed, setIncludeDismissed] = useState(false);
 
@@ -32,7 +34,7 @@ const RemindersTab = ({ vehicleId }: { vehicleId: string }) => {
     load(includeDismissed);
   }, [vehicleId, includeDismissed]);
 
-  const ruleName = (ruleId: string) => rules.find((r) => r.id === ruleId)?.ruleName ?? "Unknown rule";
+  const findRule = (ruleId: string) => rules.find((r) => r.id === ruleId);
 
   const handleDismiss = async (id: string) => {
     await dismissReminder(vehicleId, id);
@@ -85,7 +87,12 @@ const RemindersTab = ({ vehicleId }: { vehicleId: string }) => {
                   <Icon size={18} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-fg">{ruleName(reminder.maintenanceRuleId)}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="font-medium text-fg">{findRule(reminder.maintenanceRuleId)?.ruleName ?? "Unknown rule"}</p>
+                    {findRule(reminder.maintenanceRuleId) && (
+                      <RuleKindChip kind={ruleKind(findRule(reminder.maintenanceRuleId)!)} />
+                    )}
+                  </div>
                   <p className="text-xs text-muted">
                     {reminder.dismissed
                       ? `${reminder.dismissedByUser ? "Dismissed" : "Resolved"}${

@@ -7,7 +7,9 @@ import type { MaintenanceDueStatus, MaintenanceStatus, Vehicle } from "@/types";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
 import Spinner from "@/components/Spinner";
+import RuleKindChip from "@/components/RuleKindChip";
 import StatusBadge from "@/components/StatusBadge";
+import { formatInterval, ruleKind } from "@/lib/rules";
 
 type Props = {
   vehicle: Vehicle;
@@ -141,7 +143,13 @@ const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
               return (
                 <Card key={status.ruleId} className="flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-medium text-fg">{status.ruleName}</h3>
+                    <div className="min-w-0">
+                      <h3 className="font-medium text-fg">{status.ruleName}</h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <RuleKindChip kind={ruleKind(status)} />
+                        <span className="text-xs text-faint">{formatInterval(status.intervalKm, status.intervalMonths)}</span>
+                      </div>
+                    </div>
                     <StatusBadge status={status.status} />
                   </div>
                   {used != null && (

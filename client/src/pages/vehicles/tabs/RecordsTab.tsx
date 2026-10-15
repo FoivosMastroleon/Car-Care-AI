@@ -15,7 +15,9 @@ import {
   createMaintenanceRecordSchema,
   type CreateMaintenanceRecordFields,
 } from "@/schemas/maintenanceRecord";
-import type { MaintenanceRecord, MaintenanceRule } from "@/types";
+import type { MaintenanceRecord, VehicleMaintenanceRule } from "@/types";
+import { formatInterval, ruleKind } from "@/lib/rules";
+import RuleKindChip from "@/components/RuleKindChip";
 import EmptyState from "@/components/EmptyState";
 import LoadMore from "@/components/LoadMore";
 import Modal from "@/components/Modal";
@@ -41,7 +43,7 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
     loadMore,
     reload,
   } = usePagedList((page, pageSize) => getMaintenanceRecords(vehicleId, { page, pageSize }), vehicleId);
-  const [rules, setRules] = useState<MaintenanceRule[]>([]);
+  const [rules, setRules] = useState<VehicleMaintenanceRule[]>([]);
   const [editingRecord, setEditingRecord] = useState<MaintenanceRecord | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -62,8 +64,11 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
     getMaintenanceRules(vehicleId).then(setRules);
   }, [vehicleId]);
 
-  const ruleName = (ruleId: string | null) =>
-    ruleId ? rules.find((r) => r.id === ruleId)?.ruleName ?? null : null;
+  const findRule = (ruleId: string | null) => (ruleId ? rules.find((r) => r.id === ruleId) ?? null : null);
+  const ruleOption = (rule: VehicleMaintenanceRule) =>
+    [rule.ruleName, formatInterval(rule.intervalKm, rule.intervalMonths)].filter(Boolean).join(" · ");
+  const defaultRules = rules.filter((rule) => rule.scope === "system");
+  const ownRules = rules.filter((rule) => rule.scope === "custom");
 
   const openAddModal = () => {
     setError(null);
@@ -206,10 +211,13 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-medium text-fg">{record.title}</h3>
-                    {ruleName(record.ruleId) && (
-                      <span className="chip mt-1 bg-brand-500/10 text-brand-300 ring-1 ring-inset ring-brand-500/20">
-                        {ruleName(record.ruleId)}
-                      </span>
+                    {findRule(record.ruleId) && (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="chip bg-brand-500/10 text-brand-300 ring-1 ring-inset ring-brand-500/20">
+                          {findRule(record.ruleId)!.ruleName}
+                        </span>
+                        <RuleKindChip kind={ruleKind(findRule(record.ruleId)!)} />
+                      </div>
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
@@ -295,11 +303,25 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
               <label className="label">Maintenance rule (optional)</label>
               <select {...register("ruleId")} className="input">
                 <option value="">No rule</option>
-                {rules.map((rule) => (
-                  <option key={rule.id} value={rule.id}>
-                    {rule.ruleName}
-                  </option>
-                ))}
+                {defaultRules.length > 0 && (
+                  <optgroup label="Default rules">
+                    {defaultRules.map((rule) => (
+                      <option key={rule.id} value={rule.id}>
+                        {ruleOption(rule)}
+                        {rule.isCustomized ? " (customized)" : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {ownRules.length > 0 && (
+                  <optgroup label="Your rules">
+                    {ownRules.map((rule) => (
+                      <option key={rule.id} value={rule.id}>
+                        {ruleOption(rule)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
               <p className="mt-1 text-xs text-faint">Linking a rule resets its countdown.</p>
             </div>

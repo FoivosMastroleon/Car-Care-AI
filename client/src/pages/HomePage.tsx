@@ -9,6 +9,7 @@ import type { MaintenanceStatus, Vehicle } from "@/types";
 import Card from "@/components/Card";
 import StatusBadge from "@/components/StatusBadge";
 import Spinner from "@/components/Spinner";
+import { RULE_KIND_LABELS, ruleKind } from "@/lib/rules";
 
 type AttentionItem = { vehicle: Vehicle; status: MaintenanceStatus };
 type AttentionFilter = "overdue" | "due_soon" | null;
@@ -170,7 +171,12 @@ const HomePage = () => {
                   className="card card-interactive flex items-center justify-between gap-3 py-3.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-fg">{status.ruleName}</p>
+                    <p className="truncate font-medium text-fg">
+                      {status.ruleName}
+                      {status.scope === "custom" || status.isCustomized ? (
+                        <span className="ml-2 text-xs font-normal text-faint">{RULE_KIND_LABELS[ruleKind(status)]}</span>
+                      ) : null}
+                    </p>
                     <p className="truncate text-xs text-muted">
                       {vehicle.make} {vehicle.model} · {vehicle.licensePlate}
                     </p>

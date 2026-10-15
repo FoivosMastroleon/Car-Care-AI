@@ -66,6 +66,13 @@ export type MaintenanceRule = {
   updatedAt: string;
 };
 
+// A rule as it applies to one vehicle: intervalKm / intervalMonths are the ones in effect.
+export type VehicleMaintenanceRule = MaintenanceRule & {
+  isCustomized: boolean;
+  defaultIntervalKm: number | null;
+  defaultIntervalMonths: number | null;
+};
+
 export type MaintenanceRecord = {
   id: string;
   vehicleId: string;
@@ -136,6 +143,8 @@ export type MaintenanceDueStatus = "ok" | "due_soon" | "overdue" | "no_history";
 export type MaintenanceStatus = {
   ruleId: string;
   ruleName: string;
+  scope: RuleScope;
+  isCustomized: boolean;
   category: string | null;
   intervalKm: number | null;
   intervalMonths: number | null;

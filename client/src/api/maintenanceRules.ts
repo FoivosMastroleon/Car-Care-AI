@@ -1,5 +1,5 @@
 import axiosInstance from "@/lib/axiosInstance";
-import type { MaintenanceRule } from "@/types";
+import type { MaintenanceRule, VehicleMaintenanceRule } from "@/types";
 
 export type MaintenanceRuleInput = {
   ruleName: string;
@@ -9,9 +9,25 @@ export type MaintenanceRuleInput = {
   intervalMonths: number | null;
 };
 
+export type RuleIntervals = {
+  intervalKm: number | null;
+  intervalMonths: number | null;
+};
+
 export const getMaintenanceRules = (vehicleId: string) =>
   axiosInstance
-    .get<MaintenanceRule[]>(`/vehicles/${vehicleId}/maintenance-rules`)
+    .get<VehicleMaintenanceRule[]>(`/vehicles/${vehicleId}/maintenance-rules`)
+    .then((r) => r.data);
+
+// Use different intervals for a default rule on this vehicle only.
+export const customizeRule = (vehicleId: string, ruleId: string, data: RuleIntervals) =>
+  axiosInstance
+    .put<VehicleMaintenanceRule>(`/vehicles/${vehicleId}/maintenance-rules/${ruleId}/override`, data)
+    .then((r) => r.data);
+
+export const resetRule = (vehicleId: string, ruleId: string) =>
+  axiosInstance
+    .delete<VehicleMaintenanceRule>(`/vehicles/${vehicleId}/maintenance-rules/${ruleId}/override`)
     .then((r) => r.data);
 
 export const createMaintenanceRule = (vehicleId: string, data: MaintenanceRuleInput) =>
