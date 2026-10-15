@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Bot, Car, MessageSquare, Plus, SendHorizontal, Sparkles, Trash2 } from "lucide-react";
 import {
   getConversations,
@@ -287,7 +287,7 @@ const AssistantPage = () => {
               <SendHorizontal size={18} />
             </button>
           </div>
-          <div className="mt-1.5 flex justify-between px-1 text-[11px] text-faint">
+          <div className="mt-1.5 flex justify-between gap-3 px-1 text-[11px] text-faint">
             <span>Enter to send · Shift+Enter for a new line</span>
             {input.length > MAX_LENGTH - 200 && (
               <span>
@@ -295,6 +295,14 @@ const AssistantPage = () => {
               </span>
             )}
           </div>
+          {/* Under the input, where people look while they type. */}
+          <p className="mt-1 px-1 text-[11px] text-faint">
+            Your question and your car's details are sent to Google Gemini to answer it, so don't include personal
+            information. Chats are deleted after 6 months.{" "}
+            <Link to="/settings" className="link">
+              Manage
+            </Link>
+          </p>
         </footer>
       </section>
     </div>

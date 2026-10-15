@@ -18,3 +18,6 @@ export const sendMessage = (conversationId: string, message: string) =>
     .then((r) => r.data);
 
 export const deleteConversation = (id: string) => axiosInstance.delete(`/assistant/conversations/${id}`);
+
+export const deleteAllConversations = () =>
+  axiosInstance.delete<{ deleted: number }>("/assistant/conversations").then((r) => r.data);

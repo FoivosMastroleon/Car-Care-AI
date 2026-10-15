@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, KeyRound, UserRound } from "lucide-react";
+import { CheckCircle2, KeyRound, MessageSquareX, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { changePassword, updateProfile } from "@/api/auth";
+import { deleteAllConversations } from "@/api/assistant";
 import { useAuth } from "@/context/AuthProvider";
 import { passwordSchema, profileSchema, type PasswordFields, type ProfileFields } from "@/schemas/account";
 
@@ -161,6 +162,42 @@ const PasswordForm = () => {
   );
 };
 
+const ChatHistoryCard = () => {
+  const [deleting, setDeleting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleDeleteAll = async () => {
+    if (!window.confirm("Delete all your AI chats? This can't be undone.")) return;
+    setDeleting(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const { deleted } = await deleteAllConversations();
+      setMessage(deleted === 0 ? "You had no chats to delete." : `Deleted ${deleted} ${deleted === 1 ? "chat" : "chats"}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete your chats");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <SettingsCard icon={MessageSquareX} title="AI chat history" subtitle="What happens to your conversations with the AI assistant.">
+      <ul className="mb-5 list-inside list-disc space-y-1.5 text-sm text-fg-soft">
+        <li>To answer, your question and your car's details (model, mileage, service history, this year's expenses) are sent to Google Gemini.</li>
+        <li>Your chats are stored so you can come back to them, and only you can open them, not even an admin.</li>
+        <li>Chats you haven't used for 6 months are deleted automatically.</li>
+      </ul>
+      {message && <p className="mb-4 flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} /> {message}</p>}
+      {error && <p className="alert-error mb-4">{error}</p>}
+      <button onClick={handleDeleteAll} disabled={deleting} className="btn btn-secondary hover:text-rose-400">
+        {deleting ? "Deleting..." : "Delete all my chats"}
+      </button>
+    </SettingsCard>
+  );
+};
+
 const SettingsPage = () => (
   <div className="max-w-2xl">
     <div className="mb-6">
@@ -170,6 +207,7 @@ const SettingsPage = () => (
     <div className="space-y-6">
       <ProfileForm />
       <PasswordForm />
+      <ChatHistoryCard />
     </div>
   </div>
 );

@@ -38,6 +38,12 @@ def send_message(conversation_id: UUID, data: ChatMessageCreateSchema, db: Sessi
     user_message, assistant_message = assistant_service.send_message(db, conversation_id, data, current_user)
     return {"user_message": user_message, "assistant_message": assistant_message}
 
+# Deletes every conversation of the signed-in user (Settings -> "Delete all chats").
+@router.delete("/conversations", response_model=dict)
+def delete_all_conversations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    deleted = assistant_service.delete_all_conversations(db, current_user)
+    return {"message": "Chat history deleted", "deleted": deleted}
+
 @router.delete("/conversations/{conversation_id}", response_model=dict)
 def delete_conversation(conversation_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     assistant_service.delete_conversation(db, conversation_id, current_user)

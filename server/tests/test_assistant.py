@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pytest
 
 from src.config import settings
@@ -128,3 +130,35 @@ def test_delete_conversation(client, auth_headers):
 
     assert client.delete(f"/api/assistant/conversations/{conversation_id}", headers=auth_headers).status_code == 200
     assert client.get(f"/api/assistant/conversations/{conversation_id}", headers=auth_headers).status_code == 404
+
+
+# --- Privacy: retention and deleting all history ---
+
+def test_old_conversations_are_deleted_with_their_messages(client, db_session, auth_headers):
+    from datetime import datetime, timedelta, timezone
+    from src.models.conversation import ChatMessage, Conversation
+
+    old_id = start_conversation(client, auth_headers, message="Old question").json()["id"]
+    recent_id = start_conversation(client, auth_headers, message="Recent question").json()["id"]
+    old = db_session.get(Conversation, UUID(old_id))
+    old.updated_at = datetime.now(timezone.utc) - timedelta(days=settings.CHAT_RETENTION_DAYS + 1)
+    db_session.commit()
+
+    listed = client.get("/api/assistant/conversations", headers=auth_headers).json()["items"]
+
+    assert [c["id"] for c in listed] == [recent_id]
+    assert db_session.query(ChatMessage).filter(ChatMessage.conversation_id == UUID(old_id)).count() == 0
+
+
+def test_delete_all_conversations_removes_only_mine(client, auth_headers, register_user):
+    other_headers = register_user(username="maria")
+    start_conversation(client, auth_headers)
+    start_conversation(client, auth_headers, message="Second")
+    start_conversation(client, other_headers)
+
+    response = client.delete("/api/assistant/conversations", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["deleted"] == 2
+    assert client.get("/api/assistant/conversations", headers=auth_headers).json()["total"] == 0
+    assert client.get("/api/assistant/conversations", headers=other_headers).json()["total"] == 1

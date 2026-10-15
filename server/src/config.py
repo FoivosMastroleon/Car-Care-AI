@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_THINKING_LEVEL: str = "minimal"
     AI_DAILY_MESSAGE_LIMIT: int = 20
+    # Conversations untouched for this long are deleted, messages and all.
+    CHAT_RETENTION_DAYS: int = 180
 
 
     FRONTEND_URL: str = "http://localhost:5173"

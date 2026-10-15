@@ -1,5 +1,5 @@
 from uuid import UUID
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -110,10 +110,17 @@ def _ask(db: Session, vehicle: Vehicle | None, history: list[ChatMessage], quest
     return user_message, assistant_message
 
 
+def _delete_expired_conversations(db: Session) -> None:
+    # Run whenever the chat is used, so old conversations disappear without a scheduled job.
+    before = datetime.now(timezone.utc) - timedelta(days=settings.CHAT_RETENTION_DAYS)
+    conversation_crud.delete_conversations_updated_before(db, before)
+
+
 def start_conversation(db: Session, data: ConversationCreateSchema, current_user: User) -> Conversation:
     vehicle = vehicle_service.get_vehicle(db, data.vehicle_id, current_user) if data.vehicle_id else None
     user_message, assistant_message = _ask(db, vehicle, [], data.message, current_user)
 
+    _delete_expired_conversations(db)
     conversation = Conversation(
         user_id=current_user.id,
         vehicle_id=vehicle.id if vehicle else None,
@@ -135,12 +142,17 @@ def send_message(db: Session, conversation_id: UUID, data: ChatMessageCreateSche
 
 
 def get_conversations_page(db: Session, current_user: User, pagination: PaginationParams, vehicle_id: UUID | None = None) -> dict:
+    _delete_expired_conversations(db)
     conversations, total = conversation_crud.find_conversations_page_by_user(db, current_user.id, pagination, vehicle_id)
     return build_page(conversations, total, pagination)
 
 
 def get_conversation(db: Session, conversation_id: UUID, current_user: User) -> Conversation:
     return _get_conversation_with_access(db, conversation_id, current_user)
+
+
+def delete_all_conversations(db: Session, current_user: User) -> int:
+    return conversation_crud.delete_conversations_by_user(db, current_user.id)
 
 
 def delete_conversation(db: Session, conversation_id: UUID, current_user: User) -> None:
