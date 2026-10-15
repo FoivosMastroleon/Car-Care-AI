@@ -6,7 +6,10 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./carcare.db"
     JWT_SECRET_KEY: str 
     JWT_ALGORITHM: str = "HS256"
-    JWT_EXPIRATION_MINUTES: int = 30
+    JWT_EXPIRATION_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRATION_DAYS: int = 7
+    SESSION_MAX_AGE_DAYS: int = 30
+    REFRESH_REUSE_GRACE_SECONDS: int = 10
 
 
     CLOUDINARY_CLOUD_NAME: str = ""
