@@ -162,3 +162,27 @@ def test_delete_all_conversations_removes_only_mine(client, auth_headers, regist
     assert response.json()["deleted"] == 2
     assert client.get("/api/assistant/conversations", headers=auth_headers).json()["total"] == 0
     assert client.get("/api/assistant/conversations", headers=other_headers).json()["total"] == 1
+
+
+# --- Encryption at rest ---
+
+def test_chat_is_encrypted_in_the_database(client, db_session, auth_headers):
+    from sqlalchemy import text
+
+    secret = "My plate is XYZ-1234 and I live on Main Street"
+    start_conversation(client, auth_headers, message=secret)
+
+    stored_titles = [row[0] for row in db_session.execute(text("SELECT title FROM conversations"))]
+    stored_messages = [row[0] for row in db_session.execute(text("SELECT content FROM chat_messages"))]
+
+    assert all("XYZ-1234" not in value for value in stored_titles + stored_messages)
+    assert all(FAKE_REPLY not in value for value in stored_messages)
+
+
+def test_encrypted_chat_reads_back_as_plain_text(client, auth_headers):
+    conversation_id = start_conversation(client, auth_headers, message="When should I change the oil?").json()["id"]
+
+    body = client.get(f"/api/assistant/conversations/{conversation_id}", headers=auth_headers).json()
+
+    assert body["title"] == "When should I change the oil?"
+    assert [m["content"] for m in body["messages"]] == ["When should I change the oil?", FAKE_REPLY]

@@ -20,6 +20,8 @@ jobs:
     env:
       # Only for the tests: the real secret lives in server/.env, which is not in git.
       JWT_SECRET_KEY: ci-test-secret-not-used-anywhere-else
+      # A throwaway key that only ever encrypts the test chats; the real one lives in server/.env.
+      CHAT_ENCRYPTION_KEY: e0ao_kPnsSWH40_HOt4rD4Plpx_7SH5eDeP2MDPilks=
     steps:
       - uses: actions/checkout@v4
 

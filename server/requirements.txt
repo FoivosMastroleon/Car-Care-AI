@@ -11,5 +11,6 @@ email-validator
 python-multipart
 cloudinary
 google-genai
+cryptography
 pytest
 httpx

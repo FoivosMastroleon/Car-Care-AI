@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     AI_DAILY_MESSAGE_LIMIT: int = 20
     # Conversations untouched for this long are deleted, messages and all.
     CHAT_RETENTION_DAYS: int = 180
+    # Fernet key that encrypts chat titles and messages in the database. Required, like JWT_SECRET_KEY.
+    # Losing it makes every stored chat unreadable, so keep a copy somewhere safe.
+    CHAT_ENCRYPTION_KEY: str
 
 
     FRONTEND_URL: str = "http://localhost:5173"
