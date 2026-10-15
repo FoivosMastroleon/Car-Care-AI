@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 
 from src.database import get_db
 from src.dependencies.auth import get_current_user
+from src.dependencies.pagination import get_pagination
 from src.models.user import User
+from src.schemas.pagination_schema import PageSchema, PaginationParams
 from src.schemas.conversation_schema import (
     ConversationSchema,
     ConversationDetailSchema,
@@ -23,9 +25,9 @@ router = APIRouter(prefix="/api/assistant", tags=["AI Assistant"])
 def start_conversation(data: ConversationCreateSchema, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return assistant_service.start_conversation(db, data, current_user)
 
-@router.get("/conversations", response_model=list[ConversationSchema])
-def list_conversations(vehicle_id: Optional[UUID] = Query(None, alias="vehicleId"), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return assistant_service.get_conversations(db, current_user, vehicle_id)
+@router.get("/conversations", response_model=PageSchema[ConversationSchema])
+def list_conversations(vehicle_id: Optional[UUID] = Query(None, alias="vehicleId"), pagination: PaginationParams = Depends(get_pagination), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return assistant_service.get_conversations_page(db, current_user, pagination, vehicle_id)
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetailSchema)
 def get_conversation(conversation_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

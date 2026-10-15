@@ -6,6 +6,7 @@ from src.crud import user as user_crud
 from src.crud import vehicle as vehicle_crud
 from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
+from src.schemas.pagination_schema import PaginationParams, build_page
 from src.schemas.vehicle_schema import VehicleCreateSchema, VehicleUpdateSchema
 from src.utils.app_error import ConflictError, NotFoundError, ForbiddenError
 from src.utils.cloudinary_upload import IMAGE_TYPES, upload_file, delete_file
@@ -52,8 +53,9 @@ def get_vehicles_for_user(db: Session, current_user: User) -> list[Vehicle]:
     return vehicle_crud.find_vehicles_by_owner(db, current_user.id)
 
 
-def get_all_vehicles(db: Session) -> list[Vehicle]:
-    return vehicle_crud.find_all_vehicles(db)
+def get_vehicles_page(db: Session, pagination: PaginationParams, search: str | None = None) -> dict:
+    vehicles, total = vehicle_crud.find_vehicles_page(db, pagination, search)
+    return build_page(vehicles, total, pagination)
 
 
 def update_vehicle(db: Session, vehicle_id: UUID, data: VehicleUpdateSchema, current_user: User) -> Vehicle:

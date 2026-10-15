@@ -13,6 +13,7 @@ from src.models.user import User
 from src.models.vehicle import Vehicle
 from src.schemas.conversation_schema import ConversationCreateSchema, ChatMessageCreateSchema
 from src.schemas.maintenance_status_schema import MaintenanceStatusSchema
+from src.schemas.pagination_schema import PaginationParams, build_page
 from src.services import maintenance_status_service, vehicle_service
 from src.utils import gemini_client
 from src.utils.app_error import NotFoundError, TooManyRequestsError
@@ -73,7 +74,7 @@ def _build_vehicle_context(db: Session, vehicle: Vehicle, current_user: User) ->
     lines += [_format_status(status) for status in statuses] or ["- no maintenance rules"]
 
     lines += ["", f"Last {RECENT_RECORDS_LIMIT} service records:"]
-    records = maintenance_record_crud.find_maintenance_records_by_vehicle(db, vehicle.id)[:RECENT_RECORDS_LIMIT]
+    records, _ = maintenance_record_crud.find_maintenance_records_page_by_vehicle(db, vehicle.id, PaginationParams(page=1, page_size=RECENT_RECORDS_LIMIT))
     lines += [
         f"- {record.service_date.isoformat()}: {record.title} at {record.mileage_at_service} km"
         + (f", cost {record.cost}" if record.cost is not None else "")
@@ -133,8 +134,9 @@ def send_message(db: Session, conversation_id: UUID, data: ChatMessageCreateSche
     return user_message, assistant_message
 
 
-def get_conversations(db: Session, current_user: User, vehicle_id: UUID | None = None) -> list[Conversation]:
-    return conversation_crud.find_conversations_by_user(db, current_user.id, vehicle_id)
+def get_conversations_page(db: Session, current_user: User, pagination: PaginationParams, vehicle_id: UUID | None = None) -> dict:
+    conversations, total = conversation_crud.find_conversations_page_by_user(db, current_user.id, pagination, vehicle_id)
+    return build_page(conversations, total, pagination)
 
 
 def get_conversation(db: Session, conversation_id: UUID, current_user: User) -> Conversation:

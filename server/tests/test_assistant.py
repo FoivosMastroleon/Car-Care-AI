@@ -109,15 +109,15 @@ def test_gemini_failure_returns_503_and_saves_nothing(client, auth_headers, monk
     response = start_conversation(client, auth_headers)
 
     assert response.status_code == 503
-    assert client.get("/api/assistant/conversations", headers=auth_headers).json() == []
+    assert client.get("/api/assistant/conversations", headers=auth_headers).json()["items"] == []
 
 
 def test_list_conversations_filters_by_vehicle(client, auth_headers, vehicle):
     start_conversation(client, auth_headers, vehicle_id=vehicle["id"])
     start_conversation(client, auth_headers, message="General question")
 
-    all_conversations = client.get("/api/assistant/conversations", headers=auth_headers).json()
-    vehicle_conversations = client.get("/api/assistant/conversations", params={"vehicleId": vehicle["id"]}, headers=auth_headers).json()
+    all_conversations = client.get("/api/assistant/conversations", headers=auth_headers).json()["items"]
+    vehicle_conversations = client.get("/api/assistant/conversations", params={"vehicleId": vehicle["id"]}, headers=auth_headers).json()["items"]
 
     assert len(all_conversations) == 2
     assert len(vehicle_conversations) == 1

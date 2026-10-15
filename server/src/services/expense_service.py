@@ -1,4 +1,5 @@
 from uuid import UUID
+from decimal import Decimal
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
@@ -8,7 +9,10 @@ from src.crud import vehicle as vehicle_crud
 from src.models.expense import Expense
 from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
-from src.schemas.expense_schema import ExpenseCreateSchema, ExpenseUpdateSchema
+from src.schemas.expense_schema import ExpenseCreateSchema, ExpenseUpdateSchema, ExpenseCategoryTotalSchema, ExpenseSummarySchema
+from src.schemas.pagination_schema import PaginationParams, build_page
+
+CENTS = Decimal("0.01")
 from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError
 from src.utils.cloudinary_upload import DOCUMENT_TYPES, upload_file, delete_file
 
@@ -44,9 +48,24 @@ def create_expense(db: Session, vehicle_id: UUID, data: ExpenseCreateSchema, cur
     expense = Expense(vehicle_id=vehicle_id, **data.model_dump())
     return expense_crud.create_expense(db, expense)
 
-def get_expenses_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> list[Expense]:
+def get_expenses_page_for_vehicle(db: Session, vehicle_id: UUID, pagination: PaginationParams, current_user: User) -> dict:
     _get_vehicle_with_access(db, vehicle_id, current_user)
-    return expense_crud.find_expenses_by_vehicle(db, vehicle_id)
+    expenses, total = expense_crud.find_expenses_page_by_vehicle(db, vehicle_id, pagination)
+    return build_page(expenses, total, pagination)
+
+def get_expense_summary(db: Session, vehicle_id: UUID, current_user: User) -> ExpenseSummarySchema:
+    _get_vehicle_with_access(db, vehicle_id, current_user)
+    rows = expense_crud.sum_expenses_by_category(db, vehicle_id)
+    by_category = sorted(
+        (ExpenseCategoryTotalSchema(category=category, total=total.quantize(CENTS), count=count) for category, total, count in rows),
+        key=lambda item: item.total,
+        reverse=True,
+    )
+    return ExpenseSummarySchema(
+        total=sum((item.total for item in by_category), Decimal("0")).quantize(CENTS),
+        count=sum(item.count for item in by_category),
+        by_category=by_category,
+    )
 
 def get_expense(db: Session, vehicle_id: UUID, expense_id: UUID, current_user: User) -> Expense:
     return _get_expense_for_vehicle(db, vehicle_id, expense_id, current_user)
@@ -97,5 +116,6 @@ def delete_expense_receipt(db: Session, vehicle_id: UUID, expense_id: UUID, curr
     delete_file(old_public_id)
     return expense
 
-def get_all_expenses(db: Session) -> list[Expense]:
-    return expense_crud.find_all_expenses(db)
+def get_expenses_page(db: Session, pagination: PaginationParams) -> dict:
+    expenses, total = expense_crud.find_expenses_page(db, pagination)
+    return build_page(expenses, total, pagination)

@@ -89,7 +89,7 @@ def test_delete_expense(client, auth_headers, vehicle):
     response = client.delete(f"{expenses_url(vehicle['id'])}/{expense_id}", headers=auth_headers)
     assert response.status_code == 200
 
-    assert client.get(expenses_url(vehicle["id"]), headers=auth_headers).json() == []
+    assert client.get(expenses_url(vehicle["id"]), headers=auth_headers).json()["items"] == []
 
 
 def test_admin_can_list_any_expenses(client, auth_headers, admin_headers, vehicle):
@@ -98,4 +98,4 @@ def test_admin_can_list_any_expenses(client, auth_headers, admin_headers, vehicl
     response = client.get(expenses_url(vehicle["id"]), headers=admin_headers)
 
     assert response.status_code == 200
-    assert len(response.json()) == 1
+    assert len(response.json()["items"]) == 1

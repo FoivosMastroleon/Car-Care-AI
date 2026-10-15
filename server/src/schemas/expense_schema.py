@@ -23,6 +23,16 @@ class ExpenseSchema(CamelModel):
     created_at: datetime
     updated_at: datetime
 
+class ExpenseCategoryTotalSchema(CamelModel):
+    category: ExpenseCategory
+    total: Decimal
+    count: int
+
+class ExpenseSummarySchema(CamelModel):
+    total: Decimal
+    count: int
+    by_category: list[ExpenseCategoryTotalSchema]
+
 class ExpenseCreateSchema(CamelModel):
     category: ExpenseCategory
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)

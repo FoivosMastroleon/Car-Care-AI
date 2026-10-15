@@ -40,7 +40,7 @@ def test_lower_mileage_keeps_vehicle_mileage(client, auth_headers, vehicle):
 def test_record_with_cost_creates_expense(client, auth_headers, vehicle):
     create_record(client, auth_headers, vehicle["id"], cost="45.50")
 
-    expenses = client.get(f"/api/vehicles/{vehicle['id']}/expenses", headers=auth_headers).json()
+    expenses = client.get(f"/api/vehicles/{vehicle['id']}/expenses", headers=auth_headers).json()["items"]
     assert len(expenses) == 1
     assert expenses[0]["category"] == "maintenance"
     assert float(expenses[0]["amount"]) == 45.50
@@ -52,7 +52,7 @@ def test_delete_record_deletes_its_auto_expense(client, auth_headers, vehicle):
     response = client.delete(f"/api/maintenance-records/{record_id}", headers=auth_headers)
     assert response.status_code == 200
 
-    expenses = client.get(f"/api/vehicles/{vehicle['id']}/expenses", headers=auth_headers).json()
+    expenses = client.get(f"/api/vehicles/{vehicle['id']}/expenses", headers=auth_headers).json()["items"]
     assert expenses == []
 
 

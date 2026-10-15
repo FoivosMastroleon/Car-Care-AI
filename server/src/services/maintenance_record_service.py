@@ -15,6 +15,7 @@ from src.models.maintenance_rule import RuleScope
 from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
 from src.schemas.maintenance_record_schema import MaintenanceRecordCreateSchema, MaintenanceRecordUpdateSchema
+from src.schemas.pagination_schema import PaginationParams, build_page
 from src.utils.app_error import BadRequestError, ForbiddenError, NotFoundError
 from src.utils.cloudinary_upload import DOCUMENT_TYPES, upload_file, delete_file
 
@@ -81,10 +82,11 @@ def create_maintenance_record(db: Session, vehicle_id: UUID, data: MaintenanceRe
 
     return record
 
-def get_maintenance_records_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) ->list[MaintenanceRecord]:
+def get_maintenance_records_page_for_vehicle(db: Session, vehicle_id: UUID, pagination: PaginationParams, current_user: User) -> dict:
     vehicle = _get_vehicle_or_404(db, vehicle_id)
     _check_vehicle_access(vehicle, current_user)
-    return maintenance_record_crud.find_maintenance_records_by_vehicle(db, vehicle_id)
+    records, total = maintenance_record_crud.find_maintenance_records_page_by_vehicle(db, vehicle_id, pagination)
+    return build_page(records, total, pagination)
 
 
 def get_maintenance_record(db: Session, record_id: UUID, current_user: User) -> MaintenanceRecord:
@@ -149,7 +151,8 @@ def delete_maintenance_record_receipt(db: Session, record_id: UUID, current_user
     delete_file(old_public_id)
     return record
 
-def get_all_maintenance_records(db: Session) -> list[MaintenanceRecord]:
-    return maintenance_record_crud.find_all_maintenance_records(db)
+def get_maintenance_records_page(db: Session, pagination: PaginationParams) -> dict:
+    records, total = maintenance_record_crud.find_maintenance_records_page(db, pagination)
+    return build_page(records, total, pagination)
 
 

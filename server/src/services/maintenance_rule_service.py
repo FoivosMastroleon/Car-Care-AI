@@ -71,5 +71,5 @@ def delete_maintenance_rule(db:Session, rule_id: UUID, current_user: User) -> No
     reminder_crud.delete_reminders_for_rule(db, rule.id)
     maintenance_rule_crud.delete_maintenance_rule(db, rule)
 
-def get_all_maintenance_rules(db: Session) -> list[MaintenanceRule]:
-    return maintenance_rule_crud.find_all_maintenance_rules(db)
+def get_all_maintenance_rules(db: Session, scope: RuleScope | None = None) -> list[MaintenanceRule]:
+    return maintenance_rule_crud.find_all_maintenance_rules(db, scope)

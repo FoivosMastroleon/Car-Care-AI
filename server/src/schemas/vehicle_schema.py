@@ -24,6 +24,18 @@ class VehicleSchema(CamelModel):
     updated_at: datetime
 
 
+class VehicleOwnerSchema(CamelModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    username: str
+    email: str
+
+
+class AdminVehicleSchema(VehicleSchema):
+    owner: VehicleOwnerSchema
+
+
 class VehicleCreateSchema(CamelModel):
     make: str
     model: str

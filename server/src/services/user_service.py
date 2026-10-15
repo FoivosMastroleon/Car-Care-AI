@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from src.crud import user as user_crud
 from src.crud import auth_session as auth_session_crud
 from src.models.user import User, RoleEnum
+from src.schemas.pagination_schema import PaginationParams, build_page
 from src.schemas.user_schema import AdminUserCreateSchema, PasswordChangeSchema, ProfileUpdateSchema
 from src.utils.app_error import BadRequestError, ConflictError, NotFoundError
 from src.utils.password import hash_password, verify_password
@@ -49,8 +50,9 @@ def change_own_password(db: Session, data: PasswordChangeSchema, current_user: U
     auth_session_crud.revoke_user_sessions(db, current_user.id, datetime.now(timezone.utc), except_session_id=current_session_id)
 
 
-def get_all_users(db: Session) -> list[User]:
-    return user_crud.find_all_users(db)
+def get_users_page(db: Session, pagination: PaginationParams, search: str | None = None) -> dict:
+    users, total = user_crud.find_users_page(db, pagination, search)
+    return build_page(users, total, pagination)
 
 
 def update_user_role(db: Session, user_id: UUID, new_role: RoleEnum, current_user: User) -> User:

@@ -33,7 +33,7 @@ def test_admin_sees_all_users_vehicles(client, admin_headers, register_user, veh
 
     response = client.get("/api/admin/vehicles", headers=admin_headers)
 
-    assert len(response.json()) == 2
+    assert len(response.json()["items"]) == 2
 
 
 def test_admin_creates_user_with_role(client, admin_headers):
@@ -49,7 +49,7 @@ def test_admin_creates_user_with_role(client, admin_headers):
 
 def test_admin_changes_user_role(client, admin_headers, register_user):
     register_user(username="maria")
-    maria = next(u for u in client.get("/api/admin/users", headers=admin_headers).json() if u["username"] == "maria")
+    maria = next(u for u in client.get("/api/admin/users", headers=admin_headers).json()["items"] if u["username"] == "maria")
 
     response = client.patch(f"/api/admin/users/{maria['id']}/role", json={"role": "admin"}, headers=admin_headers)
 
@@ -69,7 +69,7 @@ def test_promoted_user_gets_admin_access_with_old_token(client, admin_headers, r
     maria_headers = register_user(username="maria")
     assert client.get("/api/admin/users", headers=maria_headers).status_code == 403
 
-    maria = next(u for u in client.get("/api/admin/users", headers=admin_headers).json() if u["username"] == "maria")
+    maria = next(u for u in client.get("/api/admin/users", headers=admin_headers).json()["items"] if u["username"] == "maria")
     client.patch(f"/api/admin/users/{maria['id']}/role", json={"role": "admin"}, headers=admin_headers)
 
     assert client.get("/api/admin/users", headers=maria_headers).status_code == 200
