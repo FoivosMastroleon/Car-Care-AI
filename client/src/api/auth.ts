@@ -11,8 +11,6 @@ export const login = (data: LoginFields) =>
 
 export const logout = () => axiosInstance.post("/auth/logout");
 
-export const getMe = () => axiosInstance.get<User>("/auth/me").then((r) => r.data);
-
 export const updateProfile = (username: string) =>
   axiosInstance.patch<User>("/auth/me", { username }).then((r) => r.data);
 
