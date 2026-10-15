@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Car, CheckCircle2, Sparkles } from "lucide-react";
 import { createVehicle, updateVehicle } from "@/api/vehicles";
+import { updateProfile } from "@/api/auth";
 import { getMaintenanceRules } from "@/api/maintenanceRules";
 import { createMaintenanceRecord, deleteMaintenanceRecord } from "@/api/maintenanceRecords";
 import { useAuth } from "@/context/AuthProvider";
@@ -17,8 +18,8 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const SETUP_NOTE = "Approximate date, entered during setup";
 
 // One question per screen. The progress bar counts every screen after the welcome.
-type Step = "welcome" | "car" | "details" | "lastService" | "whatDone" | "done";
-const PROGRESS_STEPS: Step[] = ["car", "details", "lastService", "whatDone", "done"];
+type Step = "welcome" | "profile" | "car" | "details" | "lastService" | "whatDone" | "done";
+const PROGRESS_STEPS: Step[] = ["profile", "car", "details", "lastService", "whatDone", "done"];
 
 type ScreenProps = {
   step: Step;
@@ -68,11 +69,13 @@ const Screen = ({ step, title, subtitle, children, actions, onBack }: ScreenProp
 
 const WelcomePage = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [step, setStep] = useState<Step>("welcome");
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [rules, setRules] = useState<VehicleMaintenanceRule[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth());
@@ -99,6 +102,27 @@ const WelcomePage = () => {
     setStep(next);
   };
   const finishLater = () => navigate("/", { replace: true });
+
+  const onProfileNext = async () => {
+    const value = username.trim();
+    if (value !== "" && (value.length < 2 || value.length > 50)) {
+      setError("A username needs 2 to 50 characters, or leave it empty.");
+      return;
+    }
+    if (value !== (user?.username ?? "")) {
+      setSavingProfile(true);
+      setError(null);
+      try {
+        updateUser(await updateProfile(value));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to save your username");
+        return;
+      } finally {
+        setSavingProfile(false);
+      }
+    }
+    goTo("car");
+  };
 
   // The car screen checks only its own fields; the rest are checked on the next screen.
   const onCarNext = async () => {
@@ -206,14 +230,14 @@ const WelcomePage = () => {
         {step === "welcome" && (
           <Screen
             step={step}
-            title={`Welcome to CarCare${user ? `, ${user.username}` : ""}`}
+            title={`Welcome to CarCare${user?.username ? `, ${user.username}` : ""}`}
             subtitle="Let's set up your first car. It takes about a minute, and then we can tell you what it needs and when."
             actions={
               <>
                 <button onClick={finishLater} className="btn btn-ghost">
                   Not now
                 </button>
-                <button onClick={() => goTo("car")} className="btn btn-primary px-6">
+                <button onClick={() => goTo("profile")} className="btn btn-primary px-6">
                   Get started
                 </button>
               </>
@@ -230,12 +254,43 @@ const WelcomePage = () => {
           </Screen>
         )}
 
+        {step === "profile" && (
+          <Screen
+            step={step}
+            title="What should we call you?"
+            subtitle="This is the name you'll see around CarCare. It's optional: leave it empty and we'll use your email."
+            onBack={() => goTo("welcome")}
+            actions={
+              <>
+                <button onClick={() => goTo("car")} className="btn btn-ghost">
+                  Skip
+                </button>
+                <button onClick={onProfileNext} disabled={savingProfile} className="btn btn-primary px-6">
+                  {savingProfile ? "Saving..." : "Next"}
+                </button>
+              </>
+            }
+          >
+            {errorBox}
+            <label className="label">Username (optional)</label>
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder={user?.email}
+              maxLength={50}
+              className="input"
+              autoFocus
+            />
+            <p className="mt-1 text-xs text-faint">You can change it any time in Settings.</p>
+          </Screen>
+        )}
+
         {step === "car" && (
           <Screen
             step={step}
             title="Which car do you drive?"
             subtitle="You can add more cars later."
-            onBack={() => goTo("welcome")}
+            onBack={() => goTo("profile")}
             actions={
               <>
                 <button onClick={finishLater} className="btn btn-ghost">

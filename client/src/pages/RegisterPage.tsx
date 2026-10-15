@@ -53,12 +53,6 @@ const RegisterPage = () => {
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <div>
-          <label className="label">Username</label>
-          <input {...register("username")} placeholder="johndoe" className="input" />
-          {errors.username && <p className="field-error">{errors.username.message}</p>}
-        </div>
-
-        <div>
           <label className="label">Email</label>
           <input {...register("email")} type="email" placeholder="you@example.com" className="input" />
           {errors.email && <p className="field-error">{errors.email.message}</p>}

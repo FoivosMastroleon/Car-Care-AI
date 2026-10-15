@@ -10,6 +10,7 @@ import Card from "@/components/Card";
 import StatusBadge from "@/components/StatusBadge";
 import Spinner from "@/components/Spinner";
 import { RULE_KIND_LABELS, ruleKind } from "@/lib/rules";
+import { displayName } from "@/lib/user";
 
 type AttentionItem = { vehicle: Vehicle; status: MaintenanceStatus };
 // Jobs with no history are grouped per car, so a new car with many of them doesn't bury what's overdue.
@@ -114,7 +115,7 @@ const HomePage = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title">
-            {greeting()}, {user?.username}
+            {greeting()}, {user && displayName(user)}
           </h1>
           <p className="page-subtitle">Here's how your garage is doing today.</p>
         </div>

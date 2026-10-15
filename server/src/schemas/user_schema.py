@@ -1,8 +1,8 @@
 from uuid import UUID
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Optional
 
-from pydantic import AfterValidator, EmailStr, ConfigDict, Field
+from pydantic import AfterValidator, BeforeValidator, EmailStr, ConfigDict, Field
 from src.schemas.base_schema import CamelModel
 
 from src.models.user import RoleEnum
@@ -11,8 +11,22 @@ from src.models.user import RoleEnum
 NormalizedEmail = Annotated[EmailStr, AfterValidator(lambda email: email.strip().lower())]
 
 
+def _normalize_username(value):
+    # "" (an empty form field) means no username.
+    if value is None:
+        return None
+    value = str(value).strip()
+    return value or None
+
+
+OptionalUsername = Annotated[
+    Optional[Annotated[str, Field(min_length=2, max_length=50)]],
+    BeforeValidator(_normalize_username),
+]
+
+
 class UserCreateSchema(CamelModel):
-    username: str = Field(min_length=2, max_length=50)
+    username: OptionalUsername = None
     email: NormalizedEmail
     password: str = Field(min_length=6, max_length=128)
 
@@ -28,7 +42,7 @@ class UserSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    username: str
+    username: Optional[str] = None
     email: EmailStr
     role: RoleEnum
     created_at: datetime
@@ -36,7 +50,8 @@ class UserSchema(CamelModel):
 
 
 class ProfileUpdateSchema(CamelModel):
-    username: str = Field(min_length=2, max_length=50)
+    # Required key, but it may be null or "" to remove the username and show the email instead.
+    username: OptionalUsername
 
 class PasswordChangeSchema(CamelModel):
     current_password: str

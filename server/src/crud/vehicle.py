@@ -17,7 +17,7 @@ def find_vehicles_page(db: Session, pagination: PaginationParams, search: str | 
         pattern = contains_pattern(search)
         query = query.filter(or_(*(
             column.ilike(pattern, escape=LIKE_ESCAPE)
-            for column in (Vehicle.make, Vehicle.model, Vehicle.license_plate, Vehicle.vin, User.username)
+            for column in (Vehicle.make, Vehicle.model, Vehicle.license_plate, Vehicle.vin, User.username, User.email)
         )))
     return paginate(query.order_by(Vehicle.created_at.desc()), pagination)
 

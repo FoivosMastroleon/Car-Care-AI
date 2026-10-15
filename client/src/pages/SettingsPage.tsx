@@ -61,7 +61,7 @@ const ProfileForm = () => {
     try {
       const updated = await updateProfile(data.username);
       updateUser(updated);
-      reset({ username: updated.username });
+      reset({ username: updated.username ?? "" });
       setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update profile");
@@ -72,12 +72,16 @@ const ProfileForm = () => {
     <SettingsCard icon={UserRound} title="Profile" subtitle="How you appear across CarCare AI.">
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         {error && <p className="alert-error">{error}</p>}
-        {saved && <SuccessMessage text="Username updated." />}
+        {saved && <SuccessMessage text="Profile updated." />}
 
         <div>
-          <label className="label">Username</label>
-          <input {...register("username")} className="input" />
-          {errors.username && <p className="field-error">{errors.username.message}</p>}
+          <label className="label">Username (optional)</label>
+          <input {...register("username")} placeholder={user?.email} className="input" />
+          {errors.username ? (
+            <p className="field-error">{errors.username.message}</p>
+          ) : (
+            <p className="mt-1 text-xs text-faint">Leave it empty and we'll show your email instead.</p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

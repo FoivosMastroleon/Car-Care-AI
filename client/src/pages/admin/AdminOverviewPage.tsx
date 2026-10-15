@@ -6,6 +6,7 @@ import { getAdminStats, getUsers } from "@/api/admin";
 import type { AdminStats, User, UserRole } from "@/types";
 import Card from "@/components/Card";
 import Spinner from "@/components/Spinner";
+import { displayName, initial } from "@/lib/user";
 
 const ROLE_COLORS: Record<UserRole, string> = {
   owner: "bg-brand-400",
@@ -167,11 +168,11 @@ const AdminOverviewPage = () => {
             {recentUsers.map((user) => (
               <div key={user.id} className="flex items-center gap-3 py-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-3 text-xs font-semibold text-fg-soft">
-                  {user.username.charAt(0).toUpperCase()}
+                  {initial(user)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-fg">{user.username}</p>
-                  <p className="truncate text-xs text-muted">{user.email}</p>
+                  <p className="truncate text-sm font-medium text-fg">{displayName(user)}</p>
+                  {user.username && <p className="truncate text-xs text-muted">{user.email}</p>}
                 </div>
                 <span className="text-xs text-faint">{new Date(user.createdAt).toLocaleDateString()}</span>
               </div>

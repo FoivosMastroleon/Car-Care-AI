@@ -94,3 +94,34 @@ def test_me_with_invalid_token_returns_401(client):
     response = client.get("/api/auth/me", headers={"Authorization": "Bearer not-a-real-token"})
 
     assert response.status_code == 401
+
+
+# --- Username is optional ---
+
+def test_register_with_email_and_password_only(client):
+    response = client.post("/api/auth/register", json={"email": "nouser@example.com", "password": "secret123"})
+
+    assert response.status_code == 200
+    assert response.json()["user"]["username"] is None
+
+
+def test_empty_username_is_stored_as_none(client):
+    response = register(client, username="   ")
+
+    assert response.json()["user"]["username"] is None
+
+
+def test_many_users_can_have_no_username(client):
+    client.post("/api/auth/register", json={"email": "first@example.com", "password": "secret123"})
+
+    response = client.post("/api/auth/register", json={"email": "second@example.com", "password": "secret123"})
+
+    assert response.status_code == 200
+
+
+def test_given_username_must_still_be_unique(client):
+    register(client)
+
+    response = register(client, email="other@example.com")
+
+    assert response.status_code == 409

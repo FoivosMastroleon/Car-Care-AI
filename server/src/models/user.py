@@ -1,4 +1,5 @@
 import uuid
+from typing import Optional
 import enum
 from datetime import datetime, timezone
 
@@ -17,7 +18,9 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    username: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    # Optional: people sign up with email and password, and can pick a username later.
+    # Unique when present; a unique index allows any number of NULLs.
+    username: Mapped[Optional[str]] = mapped_column(String(50), unique=True, index=True, nullable=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[RoleEnum] = mapped_column(Enum(RoleEnum), default=RoleEnum.owner)

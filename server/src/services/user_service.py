@@ -11,10 +11,10 @@ from src.utils.app_error import BadRequestError, ConflictError, NotFoundError
 from src.utils.password import hash_password, verify_password
 
 
-def ensure_unique_credentials(db: Session, email: str, username: str) -> None:
+def ensure_unique_credentials(db: Session, email: str, username: str | None) -> None:
     if user_crud.find_user_by_email(db, email):
         raise ConflictError("Email already exists")
-    if user_crud.find_user_by_username(db, username):
+    if username and user_crud.find_user_by_username(db, username):
         raise ConflictError("Username already exists")
 
 
@@ -30,8 +30,8 @@ def create_user_as_admin(db: Session, data: AdminUserCreateSchema) -> User:
 
 
 def update_own_profile(db: Session, data: ProfileUpdateSchema, current_user: User) -> User:
-    username = data.username.strip()
-    if username != current_user.username and user_crud.find_user_by_username(db, username):
+    username = data.username
+    if username and username != current_user.username and user_crud.find_user_by_username(db, username):
         raise ConflictError("Username already exists")
 
     current_user.username = username

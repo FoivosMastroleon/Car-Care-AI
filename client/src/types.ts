@@ -2,7 +2,8 @@ export type UserRole = "owner" | "mechanic" | "admin";
 
 export type User = {
   id: string;
-  username: string;
+  // Optional; show displayName(user), which falls back to the email.
+  username: string | null;
   email: string;
   role: UserRole;
   createdAt: string;
@@ -31,7 +32,7 @@ export type AuthResponse = {
 export type FuelType = "petrol" | "diesel" | "hybrid" | "electric" | "lpg";
 
 export type AdminVehicle = Vehicle & {
-  owner: { id: string; username: string; email: string };
+  owner: { id: string; username: string | null; email: string };
 };
 
 export type Vehicle = {

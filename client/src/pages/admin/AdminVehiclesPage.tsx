@@ -8,6 +8,7 @@ import Pagination from "@/components/Pagination";
 import Spinner from "@/components/Spinner";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { PAGE_SIZE } from "@/lib/usePagedList";
+import { displayName } from "@/lib/user";
 
 const AdminVehiclesPage = () => {
   const navigate = useNavigate();
@@ -106,7 +107,7 @@ const AdminVehiclesPage = () => {
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-5 py-3 font-mono text-fg-soft">{vehicle.licensePlate}</td>
-                  <td className="px-5 py-3 text-fg-soft">{vehicle.owner.username}</td>
+                  <td className="px-5 py-3 text-fg-soft">{displayName(vehicle.owner)}</td>
                   <td className="px-5 py-3 capitalize text-muted">{vehicle.fuelType}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-right text-fg-soft">
                     {vehicle.mileage.toLocaleString()} km

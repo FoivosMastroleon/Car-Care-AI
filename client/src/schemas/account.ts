@@ -1,11 +1,8 @@
 import { z } from "zod";
+import { optionalUsername } from "@/schemas/auth";
 
 export const profileSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(2, { message: "Username must be at least 2 characters long" })
-    .max(50, { message: "Username can be at most 50 characters long" }),
+  username: optionalUsername,
 });
 
 export const passwordSchema = z

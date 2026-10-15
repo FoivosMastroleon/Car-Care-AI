@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthProvider";
 import Logo from "@/components/Logo";
+import { displayName, initial } from "@/lib/user";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -90,10 +91,10 @@ const Sidebar = () => {
             }
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-500 to-cyan-400 text-sm font-semibold text-slate-950">
-              {user?.username.charAt(0).toUpperCase()}
+              {user && initial(user)}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-fg">{user?.username}</p>
+              <p className="truncate text-sm font-medium text-fg">{user && displayName(user)}</p>
               <p className="flex items-center gap-1 truncate text-xs text-muted">
                 <Settings size={11} /> Settings
               </p>

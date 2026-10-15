@@ -63,3 +63,26 @@ def test_change_password_too_short_returns_422(client, auth_headers):
     }, headers=auth_headers)
 
     assert response.status_code == 422
+
+
+def test_user_without_username_can_add_one_later(client):
+    token = client.post("/api/auth/register", json={"email": "nouser@example.com", "password": "secret123"}).json()["accessToken"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.patch("/api/auth/me", json={"username": "newname"}, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["username"] == "newname"
+
+
+def test_username_can_be_removed(client, auth_headers):
+    response = client.patch("/api/auth/me", json={"username": ""}, headers=auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["username"] is None
+
+
+def test_username_too_short_returns_422(client, auth_headers):
+    response = client.patch("/api/auth/me", json={"username": "a"}, headers=auth_headers)
+
+    assert response.status_code == 422

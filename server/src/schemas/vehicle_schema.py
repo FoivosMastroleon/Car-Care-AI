@@ -42,7 +42,7 @@ class VehicleOwnerSchema(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    username: str
+    username: Optional[str] = None
     email: str
 
 

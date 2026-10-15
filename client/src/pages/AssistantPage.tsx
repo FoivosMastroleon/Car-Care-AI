@@ -15,6 +15,7 @@ import type { ChatMessage, ConversationDetail, Vehicle } from "@/types";
 import Markdown from "@/components/Markdown";
 import Spinner from "@/components/Spinner";
 import { usePagedList } from "@/lib/usePagedList";
+import { initial } from "@/lib/user";
 
 const MAX_LENGTH = 2000;
 
@@ -141,7 +142,7 @@ const AssistantPage = () => {
 
   const messages: ChatMessage[] = conversation?.messages ?? [];
   const suggestions = selectedVehicleId ? VEHICLE_SUGGESTIONS : GENERAL_SUGGESTIONS;
-  const userInitial = user?.username.charAt(0).toUpperCase() ?? "?";
+  const userInitial = user ? initial(user) : "?";
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[17rem_1fr]">

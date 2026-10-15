@@ -12,6 +12,7 @@ import Pagination from "@/components/Pagination";
 import Spinner from "@/components/Spinner";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { PAGE_SIZE } from "@/lib/usePagedList";
+import { displayName, initial } from "@/lib/user";
 
 const ROLES: UserRole[] = ["owner", "mechanic", "admin"];
 
@@ -86,7 +87,7 @@ const AdminUsersPage = () => {
   }, [page, query]);
 
   const handleRoleChange = async (user: User, role: UserRole) => {
-    if (!window.confirm(`Change ${user.username}'s role from ${user.role} to ${role}?`)) return;
+    if (!window.confirm(`Change ${displayName(user)}'s role from ${user.role} to ${role}?`)) return;
     setError(null);
     setSavingId(user.id);
     try {
@@ -152,13 +153,13 @@ const AdminUsersPage = () => {
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-xs font-semibold text-fg-soft">
-                          {user.username.charAt(0).toUpperCase()}
+                          {initial(user)}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-medium text-fg">
-                            {user.username} {isSelf && <span className="text-xs font-normal text-muted">(you)</span>}
+                            {displayName(user)} {isSelf && <span className="text-xs font-normal text-muted">(you)</span>}
                           </p>
-                          <p className="truncate text-xs text-muted">{user.email}</p>
+                          {user.username && <p className="truncate text-xs text-muted">{user.email}</p>}
                         </div>
                       </div>
                     </td>
@@ -195,7 +196,7 @@ const AdminUsersPage = () => {
           {formError && <p className="alert-error mb-4">{formError}</p>}
           <form onSubmit={handleSubmit(onCreate)} className="flex flex-col gap-4">
             <div>
-              <label className="label">Username</label>
+              <label className="label">Username (optional)</label>
               <input {...register("username")} placeholder="johndoe" className="input" />
               {errors.username && <p className="field-error">{errors.username.message}</p>}
             </div>
