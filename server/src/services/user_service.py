@@ -1,7 +1,9 @@
 from uuid import UUID
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from src.crud import user as user_crud
+from src.crud import auth_session as auth_session_crud
 from src.models.user import User, RoleEnum
 from src.schemas.user_schema import AdminUserCreateSchema, PasswordChangeSchema, ProfileUpdateSchema
 from src.utils.app_error import BadRequestError, ConflictError, NotFoundError
@@ -35,7 +37,7 @@ def update_own_profile(db: Session, data: ProfileUpdateSchema, current_user: Use
     return user_crud.update_user(db, current_user)
 
 
-def change_own_password(db: Session, data: PasswordChangeSchema, current_user: User) -> None:
+def change_own_password(db: Session, data: PasswordChangeSchema, current_user: User, current_session_id: UUID) -> None:
     if not verify_password(data.current_password, current_user.password_hash):
         raise BadRequestError("Current password is incorrect")
     if data.new_password == data.current_password:
@@ -43,6 +45,8 @@ def change_own_password(db: Session, data: PasswordChangeSchema, current_user: U
 
     current_user.password_hash = hash_password(data.new_password)
     user_crud.update_user(db, current_user)
+    # Whoever knew the old password is logged out everywhere except here.
+    auth_session_crud.revoke_user_sessions(db, current_user.id, datetime.now(timezone.utc), except_session_id=current_session_id)
 
 
 def get_all_users(db: Session) -> list[User]:
