@@ -24,6 +24,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import {
   getExpenses,
+  getExpenseSummary,
   createExpense,
   updateExpense,
   deleteExpense,
@@ -32,12 +33,14 @@ import {
 } from "@/api/expenses";
 import { getMaintenanceRecords } from "@/api/maintenanceRecords";
 import { createExpenseSchema, EXPENSE_CATEGORIES, type CreateExpenseFields } from "@/schemas/expense";
-import type { Expense, ExpenseCategory, MaintenanceRecord } from "@/types";
+import type { Expense, ExpenseCategory, ExpenseSummary, MaintenanceRecord } from "@/types";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
+import LoadMore from "@/components/LoadMore";
 import Modal from "@/components/Modal";
 import SectionHeader from "@/components/SectionHeader";
 import Spinner from "@/components/Spinner";
+import { usePagedList } from "@/lib/usePagedList";
 
 const CATEGORY_ICONS: Record<ExpenseCategory, LucideIcon> = {
   fuel: Fuel,
@@ -55,12 +58,22 @@ const CATEGORY_ICONS: Record<ExpenseCategory, LucideIcon> = {
 };
 
 const today = () => new Date().toLocaleDateString("en-CA");
+// The "Linked service" dropdown offers the most recent services; nobody links a fuel receipt to one from years ago.
+const RECENT_RECORDS = 100;
 const formatCategory = (category: string) => category.replace(/_/g, " ");
 
 const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const {
+    items: expenses,
+    total: expenseCount,
+    loading,
+    loadingMore,
+    error: loadError,
+    loadMore,
+    reload: reloadExpenses,
+  } = usePagedList((page, pageSize) => getExpenses(vehicleId, { page, pageSize }), vehicleId);
+  const [summary, setSummary] = useState<ExpenseSummary | null>(null);
   const [records, setRecords] = useState<MaintenanceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
   const [editingExpense, setEditingExpense] = useState<Expense | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -77,23 +90,15 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
     resolver: zodResolver(createExpenseSchema),
   });
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const [expenseData, recordData] = await Promise.all([
-        getExpenses(vehicleId),
-        getMaintenanceRecords(vehicleId),
-      ]);
-      setExpenses(expenseData);
-      setRecords(recordData);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Totals come from the server, so they cover every expense, not just the pages loaded so far.
+  const loadSummary = () => getExpenseSummary(vehicleId).then(setSummary);
 
   useEffect(() => {
-    load();
+    loadSummary();
+    getMaintenanceRecords(vehicleId, { pageSize: RECENT_RECORDS }).then((page) => setRecords(page.items));
   }, [vehicleId]);
+
+  const load = () => Promise.all([reloadExpenses(), loadSummary()]);
 
   const recordTitle = (recordId: string | null) =>
     recordId ? records.find((r) => r.id === recordId)?.title ?? null : null;
@@ -179,13 +184,7 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
     }
   };
 
-  const total = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
-  const byCategory = Object.entries(
-    expenses.reduce<Record<string, number>>((acc, e) => {
-      acc[e.category] = (acc[e.category] ?? 0) + Number(e.amount);
-      return acc;
-    }, {})
-  ).sort((a, b) => b[1] - a[1]);
+  const total = Number(summary?.total ?? 0);
 
   return (
     <div>
@@ -199,7 +198,7 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
         }
       />
 
-      {listError && <p className="alert-error mb-4">{listError}</p>}
+      {(listError || loadError) && <p className="alert-error mb-4">{listError ?? loadError}</p>}
 
       <input
         ref={receiptInputRef}
@@ -221,18 +220,19 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Card className="h-fit lg:order-2">
             <p className="text-xs uppercase tracking-wide text-muted">Total spent</p>
-            <p className="mt-1 text-3xl font-semibold text-fg">{total.toFixed(2)}</p>
+            <p className="mt-1 text-3xl font-semibold text-fg">{summary?.total ?? "0.00"}</p>
+            <p className="text-xs text-muted">{summary?.count ?? 0} expenses</p>
             <div className="mt-5 space-y-3">
-              {byCategory.map(([category, amount]) => (
-                <div key={category}>
+              {summary?.byCategory.map((item) => (
+                <div key={item.category}>
                   <div className="mb-1 flex justify-between text-xs">
-                    <span className="capitalize text-fg-soft">{formatCategory(category)}</span>
-                    <span className="text-muted">{amount.toFixed(2)}</span>
+                    <span className="capitalize text-fg-soft">{formatCategory(item.category)}</span>
+                    <span className="text-muted">{item.total}</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
                     <div
                       className="h-full rounded-full bg-linear-to-r from-brand-500 to-cyan-400"
-                      style={{ width: `${(amount / total) * 100}%` }}
+                      style={{ width: `${total > 0 ? (Number(item.total) / total) * 100 : 0}%` }}
                     />
                   </div>
                 </div>
@@ -305,6 +305,9 @@ const ExpensesTab = ({ vehicleId }: { vehicleId: string }) => {
                 </div>
               );
             })}
+            <div className="pb-4">
+              <LoadMore shown={expenses.length} total={expenseCount} loading={loadingMore} onLoadMore={loadMore} />
+            </div>
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Car, CarFront, ListChecks, MessageSquare, Receipt, Sparkles, Users, Wrench } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { getAdminStats, getAllUsers } from "@/api/admin";
+import { getAdminStats, getUsers } from "@/api/admin";
 import type { AdminStats, User, UserRole } from "@/types";
 import Card from "@/components/Card";
 import Spinner from "@/components/Spinner";
@@ -52,10 +52,10 @@ const AdminOverviewPage = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([getAdminStats(), getAllUsers()])
+    Promise.all([getAdminStats(), getUsers({ pageSize: 5 })])
       .then(([statsData, users]) => {
         setStats(statsData);
-        setRecentUsers(users.slice(0, 5));
+        setRecentUsers(users.items);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load stats"));
   }, []);

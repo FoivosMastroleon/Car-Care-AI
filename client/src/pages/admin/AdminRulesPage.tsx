@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarClock, Fuel, Gauge, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
-import { createSystemRule, getAllRules } from "@/api/admin";
+import { createSystemRule, getSystemRules } from "@/api/admin";
 import { deleteMaintenanceRule, updateMaintenanceRule } from "@/api/maintenanceRules";
 import { systemRuleSchema, type SystemRuleFields } from "@/schemas/maintenanceRule";
 import { FUEL_TYPES } from "@/schemas/vehicle";
@@ -31,8 +31,7 @@ const AdminRulesPage = () => {
   const load = async () => {
     setLoading(true);
     try {
-      const all = await getAllRules();
-      setRules(all.filter((rule) => rule.scope === "system"));
+      setRules(await getSystemRules());
     } catch (err) {
       setListError(err instanceof Error ? err.message : "Failed to load rules");
     } finally {

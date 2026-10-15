@@ -1,5 +1,5 @@
 import axiosInstance from "@/lib/axiosInstance";
-import type { MaintenanceRecord } from "@/types";
+import type { MaintenanceRecord, Page, PageParams } from "@/types";
 
 export type MaintenanceRecordInput = {
   ruleId: string | null;
@@ -12,9 +12,9 @@ export type MaintenanceRecordInput = {
   notes: string | null;
 };
 
-export const getMaintenanceRecords = (vehicleId: string) =>
+export const getMaintenanceRecords = (vehicleId: string, params: PageParams = {}) =>
   axiosInstance
-    .get<MaintenanceRecord[]>(`/vehicles/${vehicleId}/maintenance-records`)
+    .get<Page<MaintenanceRecord>>(`/vehicles/${vehicleId}/maintenance-records`, { params })
     .then((r) => r.data);
 
 export const createMaintenanceRecord = (vehicleId: string, data: MaintenanceRecordInput) =>

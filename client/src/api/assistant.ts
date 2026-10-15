@@ -1,10 +1,8 @@
 import axiosInstance from "@/lib/axiosInstance";
-import type { ChatExchange, Conversation, ConversationDetail } from "@/types";
+import type { ChatExchange, Conversation, ConversationDetail, Page, PageParams } from "@/types";
 
-export const getConversations = (vehicleId?: string) =>
-  axiosInstance
-    .get<Conversation[]>("/assistant/conversations", { params: vehicleId ? { vehicleId } : undefined })
-    .then((r) => r.data);
+export const getConversations = (params: PageParams & { vehicleId?: string } = {}) =>
+  axiosInstance.get<Page<Conversation>>("/assistant/conversations", { params }).then((r) => r.data);
 
 export const getConversation = (id: string) =>
   axiosInstance.get<ConversationDetail>(`/assistant/conversations/${id}`).then((r) => r.data);

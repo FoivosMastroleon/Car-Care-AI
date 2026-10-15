@@ -11,9 +11,10 @@ import {
 } from "@/api/assistant";
 import { getMyVehicles } from "@/api/vehicles";
 import { useAuth } from "@/context/AuthProvider";
-import type { ChatMessage, Conversation, ConversationDetail, Vehicle } from "@/types";
+import type { ChatMessage, ConversationDetail, Vehicle } from "@/types";
 import Markdown from "@/components/Markdown";
 import Spinner from "@/components/Spinner";
+import { usePagedList } from "@/lib/usePagedList";
 
 const MAX_LENGTH = 2000;
 
@@ -35,7 +36,13 @@ const AssistantPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const {
+    items: conversations,
+    hasMore: hasMoreConversations,
+    loadingMore: loadingMoreConversations,
+    loadMore: loadMoreConversations,
+    reload: loadConversations,
+  } = usePagedList((page, pageSize) => getConversations({ page, pageSize }), "conversations");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [conversation, setConversation] = useState<ConversationDetail | null>(null);
   const [loadingConversation, setLoadingConversation] = useState(false);
@@ -46,10 +53,7 @@ const AssistantPage = () => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const justCreatedId = useRef<string | null>(null);
 
-  const loadConversations = () => getConversations().then(setConversations);
-
   useEffect(() => {
-    loadConversations();
     getMyVehicles().then(setVehicles);
   }, []);
 
@@ -179,6 +183,15 @@ const AssistantPage = () => {
               </button>
             </div>
           ))}
+          {hasMoreConversations && (
+            <button
+              onClick={loadMoreConversations}
+              disabled={loadingMoreConversations}
+              className="btn btn-ghost btn-sm mt-1 w-full"
+            >
+              {loadingMoreConversations ? "Loading..." : "Load older chats"}
+            </button>
+          )}
         </div>
       </aside>
 

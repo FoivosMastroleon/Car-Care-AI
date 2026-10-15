@@ -1,5 +1,5 @@
 import axiosInstance from "@/lib/axiosInstance";
-import type { Expense } from "@/types";
+import type { Expense, ExpenseSummary, Page, PageParams } from "@/types";
 
 export type ExpenseInput = {
   category: Expense["category"];
@@ -9,8 +9,11 @@ export type ExpenseInput = {
   maintenanceRecordId: string | null;
 };
 
-export const getExpenses = (vehicleId: string) =>
-  axiosInstance.get<Expense[]>(`/vehicles/${vehicleId}/expenses`).then((r) => r.data);
+export const getExpenses = (vehicleId: string, params: PageParams = {}) =>
+  axiosInstance.get<Page<Expense>>(`/vehicles/${vehicleId}/expenses`, { params }).then((r) => r.data);
+
+export const getExpenseSummary = (vehicleId: string) =>
+  axiosInstance.get<ExpenseSummary>(`/vehicles/${vehicleId}/expenses/summary`).then((r) => r.data);
 
 export const createExpense = (vehicleId: string, data: ExpenseInput) =>
   axiosInstance.post<Expense>(`/vehicles/${vehicleId}/expenses`, data).then((r) => r.data);

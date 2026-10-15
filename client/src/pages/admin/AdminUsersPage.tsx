@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search, UserPlus, Users } from "lucide-react";
-import { createUser, getAllUsers, updateUserRole } from "@/api/admin";
+import { createUser, getUsers, updateUserRole } from "@/api/admin";
 import { useAuth } from "@/context/AuthProvider";
 import { adminCreateUserSchema, type AdminCreateUserFields } from "@/schemas/auth";
 import type { User, UserRole } from "@/types";
 import EmptyState from "@/components/EmptyState";
 import Modal from "@/components/Modal";
+import Pagination from "@/components/Pagination";
 import Spinner from "@/components/Spinner";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { PAGE_SIZE } from "@/lib/usePagedList";
 
 const ROLES: UserRole[] = ["owner", "mechanic", "admin"];
 
@@ -21,8 +24,12 @@ const ROLE_STYLES: Record<UserRole, string> = {
 const AdminUsersPage = () => {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const query = useDebouncedValue(search.trim());
+  const requestId = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -46,20 +53,37 @@ const AdminUsersPage = () => {
   const onCreate = async (data: AdminCreateUserFields) => {
     setFormError(null);
     try {
-      const created = await createUser(data);
-      setUsers((current) => [created, ...current]);
+      await createUser(data);
       setShowAddModal(false);
+      // Newest users come first, so the new account shows up on page 1 of the unfiltered list.
+      setSearch("");
+      if (page === 1 && !query) await load(1, "");
+      else setPage(1);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Failed to create user");
     }
   };
 
+  const load = async (pageToLoad: number, search: string) => {
+    // Only the newest request may update the table, even if an older one answers last.
+    const id = ++requestId.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getUsers({ page: pageToLoad, pageSize: PAGE_SIZE, search: search || undefined });
+      if (id !== requestId.current) return;
+      setUsers(data.items);
+      setTotal(data.total);
+    } catch (err) {
+      if (id === requestId.current) setError(err instanceof Error ? err.message : "Failed to load users");
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    getAllUsers()
-      .then(setUsers)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load users"))
-      .finally(() => setLoading(false));
-  }, []);
+    load(page, query);
+  }, [page, query]);
 
   const handleRoleChange = async (user: User, role: UserRole) => {
     if (!window.confirm(`Change ${user.username}'s role from ${user.role} to ${role}?`)) return;
@@ -75,24 +99,23 @@ const AdminUsersPage = () => {
     }
   };
 
-  const query = search.trim().toLowerCase();
-  const visible = users.filter(
-    (u) => !query || u.username.toLowerCase().includes(query) || u.email.toLowerCase().includes(query)
-  );
 
   return (
     <div>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title">Users</h1>
-          <p className="page-subtitle">{users.length} registered accounts. Add users and change roles from here.</p>
+          <p className="page-subtitle">{total} {query ? "matching" : "registered"} accounts. Add users and change roles from here.</p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="relative flex-1 sm:w-72">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search by name or email"
               className="input pl-9"
             />
@@ -107,7 +130,7 @@ const AdminUsersPage = () => {
 
       {loading ? (
         <Spinner />
-      ) : visible.length === 0 ? (
+      ) : users.length === 0 ? (
         <EmptyState icon={Users} title="No users found" text={query ? "Try a different search." : undefined} />
       ) : (
         <div className="card overflow-x-auto p-0">
@@ -120,7 +143,7 @@ const AdminUsersPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {visible.map((user) => {
+              {users.map((user) => {
                 const isSelf = user.id === currentUser?.id;
                 return (
                   <tr key={user.id} className="transition-colors hover:bg-surface-2">
@@ -162,6 +185,8 @@ const AdminUsersPage = () => {
           </table>
         </div>
       )}
+
+      {!loading && <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />}
 
       {showAddModal && (
         <Modal title="Add user" onClose={() => setShowAddModal(false)}>

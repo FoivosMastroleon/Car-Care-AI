@@ -9,6 +9,19 @@ export type User = {
   updatedAt: string;
 };
 
+export type Page<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type PageParams = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+};
+
 export type AuthResponse = {
   accessToken: string;
   tokenType: string;
@@ -16,6 +29,10 @@ export type AuthResponse = {
 };
 
 export type FuelType = "petrol" | "diesel" | "hybrid" | "electric" | "lpg";
+
+export type AdminVehicle = Vehicle & {
+  owner: { id: string; username: string; email: string };
+};
 
 export type Vehicle = {
   id: string;
@@ -78,6 +95,12 @@ export type ExpenseCategory =
   | "fines"
   | "roadside_assistance"
   | "other";
+
+export type ExpenseSummary = {
+  total: string;
+  count: number;
+  byCategory: { category: ExpenseCategory; total: string; count: number }[];
+};
 
 export type Expense = {
   id: string;

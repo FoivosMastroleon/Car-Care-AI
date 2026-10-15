@@ -17,9 +17,11 @@ import {
 } from "@/schemas/maintenanceRecord";
 import type { MaintenanceRecord, MaintenanceRule } from "@/types";
 import EmptyState from "@/components/EmptyState";
+import LoadMore from "@/components/LoadMore";
 import Modal from "@/components/Modal";
 import SectionHeader from "@/components/SectionHeader";
 import Spinner from "@/components/Spinner";
+import { usePagedList } from "@/lib/usePagedList";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const toNull = (value?: string) => (value ? value : null);
@@ -30,9 +32,16 @@ type Props = {
 };
 
 const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
-  const [records, setRecords] = useState<MaintenanceRecord[]>([]);
+  const {
+    items: records,
+    total,
+    loading,
+    loadingMore,
+    error: loadError,
+    loadMore,
+    reload,
+  } = usePagedList((page, pageSize) => getMaintenanceRecords(vehicleId, { page, pageSize }), vehicleId);
   const [rules, setRules] = useState<MaintenanceRule[]>([]);
-  const [loading, setLoading] = useState(true);
   const [editingRecord, setEditingRecord] = useState<MaintenanceRecord | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -49,22 +58,8 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
     resolver: zodResolver(createMaintenanceRecordSchema),
   });
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const [recordData, ruleData] = await Promise.all([
-        getMaintenanceRecords(vehicleId),
-        getMaintenanceRules(vehicleId),
-      ]);
-      setRecords(recordData);
-      setRules(ruleData);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    load();
+    getMaintenanceRules(vehicleId).then(setRules);
   }, [vehicleId]);
 
   const ruleName = (ruleId: string | null) =>
@@ -119,7 +114,7 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
         await createMaintenanceRecord(vehicleId, payload);
       }
       setEditingRecord(null);
-      await load();
+      await reload();
       onRecordsChange?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save record");
@@ -131,7 +126,7 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
     setListError(null);
     try {
       await deleteMaintenanceRecord(record.id);
-      await load();
+      await reload();
       onRecordsChange?.();
     } catch (err) {
       setListError(err instanceof Error ? err.message : "Failed to delete record");
@@ -150,7 +145,7 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
     setListError(null);
     try {
       await uploadMaintenanceRecordReceipt(id, file);
-      await load();
+      await reload();
     } catch (err) {
       setListError(err instanceof Error ? err.message : "Receipt upload failed");
     } finally {
@@ -162,7 +157,7 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
     setListError(null);
     try {
       await deleteMaintenanceRecordReceipt(id);
-      await load();
+      await reload();
     } catch (err) {
       setListError(err instanceof Error ? err.message : "Failed to remove receipt");
     }
@@ -180,7 +175,7 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
         }
       />
 
-      {listError && <p className="alert-error mb-4">{listError}</p>}
+      {(listError || loadError) && <p className="alert-error mb-4">{listError ?? loadError}</p>}
 
       <input
         ref={receiptInputRef}
@@ -280,6 +275,8 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
           ))}
         </ol>
       )}
+
+      {!loading && <LoadMore shown={records.length} total={total} loading={loadingMore} onLoadMore={loadMore} />}
 
       {editingRecord && (
         <Modal
