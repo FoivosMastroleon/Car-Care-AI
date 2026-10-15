@@ -21,5 +21,5 @@ export const getSystemRules = () =>
   axiosInstance.get<MaintenanceRule[]>("/admin/maintenance-rules", { params: { scope: "system" } }).then((r) => r.data);
 
 // System rules are created on the shared rules endpoint; the backend only lets admins use it.
-export const createSystemRule = (data: MaintenanceRuleInput & { fuelType: string | null }) =>
+export const createSystemRule = (data: MaintenanceRuleInput) =>
   axiosInstance.post<MaintenanceRule>("/maintenance-rules", data).then((r) => r.data);

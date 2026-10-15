@@ -58,7 +58,7 @@ def test_delete_record_deletes_its_auto_expense(client, auth_headers, vehicle):
 
 def test_rule_for_other_fuel_type_returns_400(client, auth_headers, admin_headers, vehicle):
     rule_id = client.post("/api/maintenance-rules", json={
-        "category": "engine", "ruleName": "Diesel filter", "intervalKm": 30000, "fuelType": "diesel",
+        "category": "engine", "ruleName": "Diesel filter", "intervalKm": 30000, "fuelTypes": ["diesel"],
     }, headers=admin_headers).json()["id"]
 
     response = create_record(client, auth_headers, vehicle["id"], ruleId=rule_id)

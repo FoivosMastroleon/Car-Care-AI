@@ -18,8 +18,9 @@ const intervalError = {
 
 export const createMaintenanceRuleSchema = ruleFields.refine(hasInterval, intervalError);
 
-// System rules also choose which fuel type they apply to ("" means every fuel type).
-export const systemRuleSchema = ruleFields.extend({ fuelType: z.string().optional() }).refine(hasInterval, intervalError);
+// System rules also choose which fuel types they apply to; none ticked means every fuel type.
+// The form always starts with fuelTypes: [], so the checkbox group gives back an array.
+export const systemRuleSchema = ruleFields.extend({ fuelTypes: z.array(z.string()) }).refine(hasInterval, intervalError);
 
 export type CreateMaintenanceRuleFields = z.infer<typeof createMaintenanceRuleSchema>;
 export type SystemRuleFields = z.infer<typeof systemRuleSchema>;

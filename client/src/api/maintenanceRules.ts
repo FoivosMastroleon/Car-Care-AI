@@ -7,6 +7,8 @@ export type MaintenanceRuleInput = {
   description: string | null;
   intervalKm: number | null;
   intervalMonths: number | null;
+  // Only for system rules; null means every fuel type.
+  fuelTypes?: string[] | null;
 };
 
 export type RuleIntervals = {

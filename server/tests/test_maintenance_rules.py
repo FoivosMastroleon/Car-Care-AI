@@ -24,7 +24,7 @@ def test_rule_without_any_interval_returns_422(client, admin_headers):
 def test_effective_rules_filter_by_fuel_type(client, auth_headers, admin_headers, vehicle):
     client.post("/api/maintenance-rules", json=RULE, headers=admin_headers)
     client.post("/api/maintenance-rules", json={**RULE, "ruleName": "Petrol only", "fuelType": "petrol"}, headers=admin_headers)
-    client.post("/api/maintenance-rules", json={**RULE, "ruleName": "Diesel only", "fuelType": "diesel"}, headers=admin_headers)
+    client.post("/api/maintenance-rules", json={**RULE, "ruleName": "Diesel only", "fuelTypes": ["diesel"]}, headers=admin_headers)
     client.post(f"/api/vehicles/{vehicle['id']}/maintenance-rules", json={**RULE, "ruleName": "My custom"}, headers=auth_headers)
 
     response = client.get(f"/api/vehicles/{vehicle['id']}/maintenance-rules", headers=auth_headers)

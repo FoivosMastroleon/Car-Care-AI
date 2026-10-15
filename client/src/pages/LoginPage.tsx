@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { loginSchema, type LoginFields } from "@/schemas/auth";
 import { useAuth } from "@/context/AuthProvider";
 import AuthCard from "@/components/AuthCard";
 
 const LoginPage = () => {
-  const { loginUser } = useAuth();
+  const { loginUser, isAuthenticated } = useAuth();
+  const submitted = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname ?? "/";
@@ -22,6 +23,7 @@ const LoginPage = () => {
   });
 
   const onSubmit = async (data: LoginFields) => {
+    submitted.current = true;
     setError(null);
     try {
       await loginUser(data);
@@ -30,6 +32,10 @@ const LoginPage = () => {
       setError(err instanceof Error ? err.message : "Sign in failed");
     }
   };
+
+  // Someone already signed in has nothing to do here, so send them into the app. Not after submitting
+  // this form, though: then the page itself decides where to go next.
+  if (isAuthenticated && !submitted.current) return <Navigate to="/" replace />;
 
   return (
     <AuthCard

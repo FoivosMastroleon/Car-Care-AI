@@ -1,11 +1,22 @@
 from uuid import UUID
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 from src.schemas.base_schema import CamelModel
 
 from src.models.maintenance_rule import RuleScope
+
+
+def _normalize_fuel_types(value):
+    # An empty list means "every fuel type", the same as None. Duplicates and case are cleaned up.
+    if value is None:
+        return None
+    cleaned = sorted({str(fuel).strip().lower() for fuel in value if str(fuel).strip()})
+    return cleaned or None
+
+
+FuelTypes = Annotated[Optional[list[Annotated[str, Field(max_length=50)]]], BeforeValidator(_normalize_fuel_types)]
 
 
 
@@ -15,7 +26,7 @@ class MaintenanceRuleSchema(CamelModel):
     id: UUID
     scope: RuleScope
     vehicle_id: Optional[UUID] = None
-    fuel_type: Optional[str] = None
+    fuel_types: Optional[list[str]] = None
     category: Optional[str] = None
     rule_name: str
     description: Optional[str] = None
@@ -45,7 +56,8 @@ class RuleOverrideSchema(CamelModel):
 
 
 class MaintenanceRuleCreateSchema(CamelModel):
-    fuel_type: Optional[str] = None
+    # Only used for system rules; a custom rule belongs to one vehicle, so its fuel is already known.
+    fuel_types: FuelTypes = None
     category:  str
     rule_name: str
     description: Optional[str] = None
@@ -59,6 +71,7 @@ class MaintenanceRuleCreateSchema(CamelModel):
         return self
 
 class MaintenanceRuleUpdateSchema(CamelModel):
+    fuel_types: FuelTypes = None
     category: Optional[str] = None
     rule_name: Optional[str] = None
     description: Optional[str] = None

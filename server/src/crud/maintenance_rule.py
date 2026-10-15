@@ -1,5 +1,5 @@
 from uuid import UUID
-from sqlalchemy import or_
+
 from sqlalchemy.orm import Session
 from src.models.maintenance_rule import MaintenanceRule, RuleScope
 
@@ -20,10 +20,10 @@ def find_custom_maintenance_rules(db:Session, vehicle_id:UUID) -> list[Maintenan
     ).all()
 
 def find_applicable_system_maintenance_rules(db:Session, fuel_type: str ) -> list[MaintenanceRule]:
-    return db.query(MaintenanceRule).filter(
-        MaintenanceRule.scope == RuleScope.system,
-        or_(MaintenanceRule.fuel_type.is_(None), MaintenanceRule.fuel_type == fuel_type),
-        ).all()
+    # Filtered in Python: there are only a few dozen system rules, and "is X in this JSON list"
+    # would need different SQL for SQLite and PostgreSQL.
+    rules = db.query(MaintenanceRule).filter(MaintenanceRule.scope == RuleScope.system).order_by(MaintenanceRule.created_at).all()
+    return [rule for rule in rules if rule.applies_to_fuel(fuel_type)]
     
 def create_maintenance_rule(db:Session, maintenance_rule: MaintenanceRule) -> MaintenanceRule:
     db.add(maintenance_rule)

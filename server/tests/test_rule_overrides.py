@@ -111,7 +111,7 @@ def test_custom_rule_cannot_be_customized(client, auth_headers, vehicle):
 
 def test_rule_for_other_fuel_cannot_be_customized(client, auth_headers, admin_headers, vehicle):
     diesel_rule = client.post("/api/maintenance-rules", json={
-        "category": "engine", "ruleName": "DPF cleaning", "intervalKm": 60000, "fuelType": "diesel",
+        "category": "engine", "ruleName": "DPF cleaning", "intervalKm": 60000, "fuelTypes": ["diesel"],
     }, headers=admin_headers).json()
 
     assert customize(client, auth_headers, vehicle["id"], diesel_rule["id"]).status_code == 400
@@ -178,7 +178,7 @@ def test_custom_rule_with_default_name_returns_409(client, auth_headers, vehicle
 
 def test_name_of_rule_for_other_fuel_is_allowed(client, auth_headers, admin_headers, vehicle):
     client.post("/api/maintenance-rules", json={
-        "category": "engine", "ruleName": "DPF cleaning", "intervalKm": 60000, "fuelType": "diesel",
+        "category": "engine", "ruleName": "DPF cleaning", "intervalKm": 60000, "fuelTypes": ["diesel"],
     }, headers=admin_headers)
 
     response = client.post(f"/api/vehicles/{vehicle['id']}/maintenance-rules", json={

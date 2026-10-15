@@ -33,7 +33,6 @@ function App() {
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/assistant/:conversationId" element={<AssistantPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/welcome" element={<WelcomePage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
@@ -41,6 +40,13 @@ function App() {
           <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="/admin/rules" element={<AdminRulesPage />} />
           <Route path="/admin/vehicles" element={<AdminVehiclesPage />} />
+        </Route>
+      </Route>
+
+      {/* The setup guide fills the screen, without the sidebar, like a phone or Google account setup. */}
+      <Route element={<Layout bare />}>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/welcome" element={<WelcomePage />} />
         </Route>
       </Route>
     </Routes>

@@ -3,7 +3,7 @@ import enum
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import String, Integer, ForeignKey, DateTime, Enum, Uuid
+from sqlalchemy import JSON, String, Integer, ForeignKey, DateTime, Enum, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -39,7 +39,8 @@ class MaintenanceRule(Base):
     vehicle: Mapped[Optional["Vehicle"]] = relationship("Vehicle", back_populates="custom_rules")
 
 
-    fuel_type: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    # Which fuel types a system rule applies to, e.g. ["petrol", "diesel"]. None means every fuel type.
+    fuel_types: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
 
     category: Mapped[Optional[str]] = mapped_column(String(50), index=True)
     rule_name: Mapped[str] = mapped_column(String(100))
@@ -50,4 +51,7 @@ class MaintenanceRule(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    def applies_to_fuel(self, fuel_type: str) -> bool:
+        return not self.fuel_types or fuel_type in self.fuel_types
 

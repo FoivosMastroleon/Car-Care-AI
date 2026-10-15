@@ -42,7 +42,7 @@ def _validate_rule_for_vehicle(db: Session, rule_id: UUID, vehicle: Vehicle) -> 
         raise NotFoundError("Rule not found")
 
     if rule.scope == RuleScope.system:
-        if rule.fuel_type is not None and rule.fuel_type != vehicle.fuel_type:
+        if not rule.applies_to_fuel(vehicle.fuel_type):
             raise BadRequestError("This rule is not applicable to this vehicle")
     elif rule.vehicle_id != vehicle.id:
         raise NotFoundError("Rule not found")

@@ -4,7 +4,12 @@ import Sidebar from "@/components/Sidebar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/context/AuthProvider";
 
-const Layout = () => {
+type Props = {
+  // Full-screen pages without the sidebar, like the setup guide.
+  bare?: boolean;
+};
+
+const Layout = ({ bare = false }: Props) => {
   const { isAuthenticated, isLoading } = useAuth();
 
   // Wait for the session check, otherwise a logged-in user is sent to /login on every reload.
@@ -16,7 +21,7 @@ const Layout = () => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || bare) {
     return (
       <div className="relative min-h-screen overflow-hidden">
         <div className="pointer-events-none absolute -top-40 left-1/2 h-[32rem] w-[48rem] -translate-x-1/2 rounded-full bg-brand-500/15 blur-3xl" />

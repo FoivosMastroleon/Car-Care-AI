@@ -56,7 +56,8 @@ export type MaintenanceRule = {
   id: string;
   scope: RuleScope;
   vehicleId: string | null;
-  fuelType: string | null;
+  // null means every fuel type
+  fuelTypes: string[] | null;
   category: string | null;
   ruleName: string;
   description: string | null;

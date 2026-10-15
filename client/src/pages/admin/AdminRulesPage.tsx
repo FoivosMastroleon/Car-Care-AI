@@ -45,7 +45,7 @@ const AdminRulesPage = () => {
 
   const openAddModal = () => {
     setError(null);
-    reset({ ruleName: "", category: "", description: "", intervalKm: "", intervalMonths: "", fuelType: "" });
+    reset({ ruleName: "", category: "", description: "", intervalKm: "", intervalMonths: "", fuelTypes: [] });
     setEditingRule("new");
   };
 
@@ -57,7 +57,7 @@ const AdminRulesPage = () => {
       description: rule.description ?? "",
       intervalKm: rule.intervalKm != null ? String(rule.intervalKm) : "",
       intervalMonths: rule.intervalMonths != null ? String(rule.intervalMonths) : "",
-      fuelType: rule.fuelType ?? "",
+      fuelTypes: rule.fuelTypes ?? [],
     });
     setEditingRule(rule);
   };
@@ -70,12 +70,13 @@ const AdminRulesPage = () => {
       description: data.description || null,
       intervalKm: data.intervalKm ? Number(data.intervalKm) : null,
       intervalMonths: data.intervalMonths ? Number(data.intervalMonths) : null,
+      fuelTypes: data.fuelTypes.length > 0 ? data.fuelTypes : null,
     };
     try {
       if (editingRule && editingRule !== "new") {
         await updateMaintenanceRule(editingRule.id, payload);
       } else {
-        await createSystemRule({ ...payload, fuelType: data.fuelType || null });
+        await createSystemRule(payload);
       }
       setEditingRule(null);
       await load();
@@ -99,7 +100,11 @@ const AdminRulesPage = () => {
   };
 
   const visible = rules.filter((rule) =>
-    fuelFilter === "all" ? true : fuelFilter === "any" ? rule.fuelType == null : rule.fuelType === fuelFilter
+    fuelFilter === "all"
+      ? true
+      : fuelFilter === "any"
+        ? rule.fuelTypes == null
+        : rule.fuelTypes == null || rule.fuelTypes.includes(fuelFilter)
   );
 
   return (
@@ -115,7 +120,7 @@ const AdminRulesPage = () => {
             <option value="any">Every fuel type</option>
             {FUEL_TYPES.map((fuel) => (
               <option key={fuel} value={fuel}>
-                {fuel} only
+                Applies to {fuel}
               </option>
             ))}
           </select>
@@ -158,7 +163,7 @@ const AdminRulesPage = () => {
                   </td>
                   <td className="px-5 py-3">
                     <span className="chip bg-surface-3 capitalize text-fg-soft">
-                      <Fuel size={12} /> {rule.fuelType ?? "Every fuel type"}
+                      <Fuel size={12} /> {rule.fuelTypes?.join(", ") ?? "Every fuel type"}
                     </span>
                   </td>
                   <td className="px-5 py-3">
@@ -209,27 +214,27 @@ const AdminRulesPage = () => {
               {errors.ruleName && <p className="field-error">{errors.ruleName.message}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="label">Category</label>
-                <input {...register("category")} placeholder="engine" className="input" />
-                {errors.category && <p className="field-error">{errors.category.message}</p>}
-              </div>
-              <div>
-                <label className="label">Fuel type</label>
-                <select {...register("fuelType")} disabled={editingRule !== "new"} className="input capitalize disabled:opacity-60">
-                  <option value="">Every fuel type</option>
-                  {FUEL_TYPES.map((fuel) => (
-                    <option key={fuel} value={fuel}>
-                      {fuel}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label className="label">Category</label>
+              <input {...register("category")} placeholder="engine" className="input" />
+              {errors.category && <p className="field-error">{errors.category.message}</p>}
             </div>
-            {editingRule !== "new" && (
-              <p className="-mt-2 text-xs text-faint">The fuel type is fixed once a rule is created.</p>
-            )}
+
+            <div>
+              <label className="label">Applies to</label>
+              <div className="flex flex-wrap gap-2">
+                {FUEL_TYPES.map((fuel) => (
+                  <label
+                    key={fuel}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg bg-surface-2 px-3 py-1.5 text-sm capitalize text-fg-soft hover:bg-surface-3"
+                  >
+                    <input type="checkbox" value={fuel} {...register("fuelTypes")} className="accent-sky-500" />
+                    {fuel}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-faint">Leave all unticked for every fuel type. An oil change, for example, skips electric.</p>
+            </div>
 
             <div>
               <div className="grid grid-cols-2 gap-4">

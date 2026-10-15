@@ -75,7 +75,7 @@ def _get_default_rule_for_vehicle(db: Session, rule_id: UUID, vehicle: Vehicle) 
         raise NotFoundError("Rule not found")
     if rule.scope != RuleScope.system:
         raise BadRequestError("Only default rules can be customized; edit your own rules directly")
-    if rule.fuel_type is not None and rule.fuel_type != vehicle.fuel_type:
+    if not rule.applies_to_fuel(vehicle.fuel_type):
         raise BadRequestError("This rule is not applicable to this vehicle")
     return rule
 
@@ -90,7 +90,7 @@ def create_custom_rule(db: Session, vehicle_id: UUID, data: MaintenanceRuleCreat
     vehicle = _get_vehicle_with_access(db, vehicle_id, current_user, "You do not have permission to add rules to this vehicle")
     _ensure_no_default_rule_named(db, vehicle, data.rule_name)
 
-    rule = MaintenanceRule(scope=RuleScope.custom, vehicle_id=vehicle_id, **data.model_dump())
+    rule = MaintenanceRule(scope=RuleScope.custom, vehicle_id=vehicle_id, **data.model_dump(exclude={"fuel_types"}))
     return maintenance_rule_crud.create_maintenance_rule(db, rule)
 
 def get_effective_maintenance_rules_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> list[VehicleMaintenanceRuleSchema]:
@@ -124,6 +124,8 @@ def update_maintenance_rule(db: Session, rule_id: UUID, data: MaintenanceRuleUpd
     _check_write_permission(db, rule, current_user)
 
     updates = data.model_dump(exclude_unset=True)
+    if rule.scope == RuleScope.custom and "fuel_types" in updates:
+        raise BadRequestError("Fuel types only apply to default rules")
     if rule.scope == RuleScope.custom and updates.get("rule_name"):
         _ensure_no_default_rule_named(db, _get_vehicle_or_404(db, rule.vehicle_id), updates["rule_name"])
 
