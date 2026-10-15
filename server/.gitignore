@@ -4,3 +4,4 @@ __pycache__/
 .env
 carcare.db
 .pytest_cache/
+carcare.backup-*.db

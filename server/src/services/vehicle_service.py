@@ -24,7 +24,7 @@ def create_vehicle(db: Session, data: VehicleCreateSchema, current_user: User) -
 
     if vehicle_crud.find_vehicle_by_license_plate(db, data.license_plate):
         raise ConflictError("Vehicle with this license plate already exists")
-    if vehicle_crud.find_vehicle_by_vin(db, data.vin):
+    if data.vin and vehicle_crud.find_vehicle_by_vin(db, data.vin):
         raise ConflictError("Vehicle with this VIN already exists")
 
     new_vehicle = Vehicle(

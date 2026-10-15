@@ -27,7 +27,9 @@ class Vehicle(Base):
     year: Mapped[int] = mapped_column(Integer)
     fuel_type: Mapped[str] = mapped_column(String(50))
     license_plate: Mapped[str] = mapped_column(String(20), unique=True, index=True)
-    vin: Mapped[str] = mapped_column(String(17), unique=True, index=True)
+    # Optional, so a car can be added without the registration papers at hand. Unique when present:
+    # a unique index allows any number of NULLs.
+    vin: Mapped[Optional[str]] = mapped_column(String(17), unique=True, index=True, nullable=True)
     mileage: Mapped[int] = mapped_column(Integer)
     color: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     photo: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

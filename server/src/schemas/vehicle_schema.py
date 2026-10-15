@@ -1,9 +1,23 @@
 from uuid import UUID
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import ConfigDict
+from pydantic import BeforeValidator, ConfigDict, Field
 from src.schemas.base_schema import CamelModel
+
+
+def _normalize_vin(value):
+    # "" (an empty form field) means no VIN; a VIN is stored in capitals.
+    if value is None:
+        return None
+    value = str(value).strip().upper()
+    return value or None
+
+
+OptionalVin = Annotated[
+    Optional[Annotated[str, Field(min_length=17, max_length=17)]],
+    BeforeValidator(_normalize_vin),
+]
 
 
 class VehicleSchema(CamelModel):
@@ -16,7 +30,7 @@ class VehicleSchema(CamelModel):
     year: int
     fuel_type: str
     license_plate: str
-    vin: str
+    vin: Optional[str] = None
     mileage: int
     color: Optional[str] = None
     photo: Optional[str] = None
@@ -42,7 +56,7 @@ class VehicleCreateSchema(CamelModel):
     year: int
     fuel_type: str
     license_plate: str
-    vin: str
+    vin: OptionalVin = None
     mileage: int
     color: Optional[str] = None
     owner_id: Optional[UUID] = None  # Optional owner_id for admin users 
@@ -53,7 +67,7 @@ class VehicleUpdateSchema(CamelModel):
     year: Optional[int] = None
     fuel_type: Optional[str] = None
     license_plate: Optional[str] = None
-    vin: Optional[str] = None
+    vin: OptionalVin = None
     mileage: Optional[int] = None
     color: Optional[str] = None
          

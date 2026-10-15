@@ -53,8 +53,8 @@ const VehicleFormFields = ({ register, errors }: Props) => (
     </div>
 
     <div>
-      <label className="label">VIN</label>
-      <input {...register("vin")} maxLength={17} placeholder="17 characters" className="input uppercase font-mono" />
+      <label className="label">VIN (optional)</label>
+      <input {...register("vin")} maxLength={17} placeholder="17 characters, on the registration papers" className="input uppercase font-mono" />
       {errors.vin && <p className="field-error">{errors.vin.message}</p>}
     </div>
 

@@ -42,7 +42,7 @@ export type Vehicle = {
   year: number;
   fuelType: FuelType;
   licensePlate: string;
-  vin: string;
+  vin: string | null;
   mileage: number;
   color: string | null;
   photo: string | null;

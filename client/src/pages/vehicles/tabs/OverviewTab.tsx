@@ -125,7 +125,7 @@ const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
           <Spec icon={Calendar} label="Year" value={String(vehicle.year)} />
           <Spec icon={Gauge} label="Mileage" value={`${vehicle.mileage.toLocaleString()} km`} />
           <Spec icon={Fuel} label="Fuel" value={vehicle.fuelType} />
-          <Spec icon={Hash} label="VIN" value={vehicle.vin} />
+          <Spec icon={Hash} label="VIN" value={vehicle.vin ?? "Not added"} />
           {vehicle.color && <Spec icon={Palette} label="Color" value={vehicle.color} />}
         </div>
       </Card>

@@ -61,7 +61,7 @@ const VehicleDetailPage = () => {
       model: vehicle.model,
       year: vehicle.year,
       licensePlate: vehicle.licensePlate,
-      vin: vehicle.vin,
+      vin: vehicle.vin ?? "",
       mileage: vehicle.mileage,
       color: vehicle.color ?? undefined,
       fuelType: vehicle.fuelType,
