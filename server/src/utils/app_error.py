@@ -1,5 +1,6 @@
 class AppError(Exception):
     status_code: int = 500
+    headers: dict[str, str] | None = None
 
 
     def __init__(self, message: str = "Something went wrong"):
@@ -48,8 +49,10 @@ class ConflictError(AppError):
 class TooManyRequestsError(AppError):
     status_code: int = 429
 
-    def __init__(self, message: str = "You have exceeded the daily limit of requests. Please try again tomorrow."):
+    def __init__(self, message: str = "You have exceeded the daily limit of requests. Please try again tomorrow.", retry_after: int | None = None):
         super().__init__(message)
+        if retry_after is not None:
+            self.headers = {"Retry-After": str(retry_after)}
 
 class ServiceUnavailableError(AppError):
     status_code: int = 503

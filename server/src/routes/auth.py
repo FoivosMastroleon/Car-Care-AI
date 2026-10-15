@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from src.database import get_db
@@ -28,8 +28,10 @@ def register(data: UserCreateSchema, response: Response, db: Session = Depends(g
 
 
 @router.post("/login", response_model=TokenSchema)
-def login(data: UserLoginSchema, response: Response, db: Session = Depends(get_db)):
-    user, access_token, refresh_token = auth_service.login(db, data)
+def login(data: UserLoginSchema, request: Request, response: Response, db: Session = Depends(get_db)):
+    # Behind a reverse proxy this is the proxy's IP unless uvicorn runs with --proxy-headers.
+    ip_address = request.client.host if request.client else "unknown"
+    user, access_token, refresh_token = auth_service.login(db, data, ip_address)
     set_refresh_cookie(response, refresh_token)
     return TokenSchema(access_token=access_token, token_type="bearer", user=user)
 

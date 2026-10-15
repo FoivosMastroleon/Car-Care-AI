@@ -5,15 +5,16 @@ from sqlalchemy.orm import Session
 from src.config import settings
 from src.crud import user as user_crud
 from src.crud import auth_session as auth_session_crud
+from src.crud import login_attempt as login_attempt_crud
 from src.services.user_service import ensure_unique_credentials
 from src.models.user import User
 from src.models.auth_session import AuthSession, RefreshToken
 from src.schemas.user_schema import UserCreateSchema, UserLoginSchema
-from src.utils.password import hash_password, verify_password
+from src.utils.password import hash_password, verify_password, DUMMY_PASSWORD_HASH
 from src.utils.jwt_utils import create_access_token
 from src.utils.refresh_token import generate_refresh_token, hash_refresh_token
 from src.utils.datetime_utils import as_utc
-from src.utils.app_error import UnauthorizedError
+from src.utils.app_error import UnauthorizedError, TooManyRequestsError
 
 SESSION_EXPIRED = "Session expired, please log in again"
 
@@ -53,11 +54,42 @@ def register(db: Session, data: UserCreateSchema) -> tuple[User, str, str]:
     return created_user, access_token, refresh_token
 
 
-def login(db: Session, data: UserLoginSchema) -> tuple[User, str, str]:
+def _check_login_limits(db: Session, email: str, ip_address: str, now: datetime) -> None:
+    limits = [
+        (settings.LOGIN_MAX_FAILURES_PER_EMAIL_AND_IP, settings.LOGIN_EMAIL_AND_IP_WINDOW_MINUTES, {"email": email, "ip_address": ip_address}),
+        (settings.LOGIN_MAX_FAILURES_PER_IP, settings.LOGIN_IP_WINDOW_MINUTES, {"ip_address": ip_address}),
+        (settings.LOGIN_MAX_FAILURES_PER_EMAIL, settings.LOGIN_EMAIL_WINDOW_MINUTES, {"email": email}),
+    ]
+    retry_after = 0
+    for max_failures, window_minutes, filters in limits:
+        window = timedelta(minutes=window_minutes)
+        failures = login_attempt_crud.find_recent_failure_times(db, now - window, max_failures, **filters)
+        if len(failures) >= max_failures:
+            # The block lifts when the oldest of the last max_failures attempts leaves the window.
+            seconds = int((as_utc(failures[-1]) + window - now).total_seconds()) + 1
+            retry_after = max(retry_after, seconds)
+
+    if retry_after:
+        # One message for every limit, so the response does not tell which one was hit.
+        minutes = -(-retry_after // 60)
+        raise TooManyRequestsError(f"Too many login attempts. Try again in {minutes} minute{'s' if minutes != 1 else ''}.", retry_after=retry_after)
+
+
+def login(db: Session, data: UserLoginSchema, ip_address: str) -> tuple[User, str, str]:
+    email = data.email.strip().lower()
+    now = datetime.now(timezone.utc)
+    _check_login_limits(db, email, ip_address, now)
+
     user = user_crud.find_user_by_email(db, data.email)
-    if not user or not verify_password(data.password, user.password_hash):
+    # Always run bcrypt, so an unknown email is as slow as a wrong password.
+    password_ok = verify_password(data.password, user.password_hash if user else DUMMY_PASSWORD_HASH)
+    if not user or not password_ok:
+        oldest_window = max(settings.LOGIN_EMAIL_AND_IP_WINDOW_MINUTES, settings.LOGIN_IP_WINDOW_MINUTES, settings.LOGIN_EMAIL_WINDOW_MINUTES)
+        login_attempt_crud.delete_failures_before(db, now - timedelta(minutes=oldest_window))
+        login_attempt_crud.record_failed_login(db, email, ip_address, now)
         raise UnauthorizedError("Invalid email or password")
 
+    login_attempt_crud.clear_failures(db, email, ip_address)
     access_token, refresh_token = _start_session(db, user)
     return user, access_token, refresh_token
 
