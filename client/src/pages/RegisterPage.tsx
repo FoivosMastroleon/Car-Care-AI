@@ -23,7 +23,8 @@ const RegisterPage = () => {
     setError(null);
     try {
       await registerUser(data);
-      navigate("/", { replace: true });
+      // New accounts go through the setup guide; it can be skipped at every step.
+      navigate("/welcome", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     }

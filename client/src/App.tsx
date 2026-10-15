@@ -13,6 +13,7 @@ const VehiclesPage = lazy(() => import("@/pages/vehicles/VehiclesPage"));
 const VehicleDetailPage = lazy(() => import("@/pages/vehicles/VehicleDetailPage"));
 const AssistantPage = lazy(() => import("@/pages/AssistantPage"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
+const WelcomePage = lazy(() => import("@/pages/WelcomePage"));
 const AdminOverviewPage = lazy(() => import("@/pages/admin/AdminOverviewPage"));
 const AdminUsersPage = lazy(() => import("@/pages/admin/AdminUsersPage"));
 const AdminRulesPage = lazy(() => import("@/pages/admin/AdminRulesPage"));
@@ -32,6 +33,7 @@ function App() {
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/assistant/:conversationId" element={<AssistantPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
