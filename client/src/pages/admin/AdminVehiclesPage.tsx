@@ -45,7 +45,8 @@ const AdminVehiclesPage = () => {
         <div>
           <h1 className="page-title">All vehicles</h1>
           <p className="page-subtitle">
-            {total} {query ? "matching" : ""} vehicles across all users. Click one to open it.
+            {total} {query && "matching "}
+            {total === 1 ? "vehicle" : "vehicles"} across all users. Click one to open it.
           </p>
         </div>
         <div className="relative w-full sm:w-72">

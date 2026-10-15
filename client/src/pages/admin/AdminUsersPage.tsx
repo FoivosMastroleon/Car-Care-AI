@@ -105,7 +105,9 @@ const AdminUsersPage = () => {
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title">Users</h1>
-          <p className="page-subtitle">{total} {query ? "matching" : "registered"} accounts. Add users and change roles from here.</p>
+          <p className="page-subtitle">
+            {total} {query ? "matching" : "registered"} {total === 1 ? "account" : "accounts"}. Add users and change roles from here.
+          </p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="relative flex-1 sm:w-72">
