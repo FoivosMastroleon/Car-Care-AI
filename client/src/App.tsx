@@ -23,9 +23,6 @@ function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
@@ -43,8 +40,12 @@ function App() {
         </Route>
       </Route>
 
-      {/* The setup guide fills the screen, without the sidebar, like a phone or Google account setup. */}
+      {/* Full-screen pages, never with the sidebar: signing in and the setup guide (like a phone or
+          Google account setup). Login and register must stay here: if signing in switched them to the
+          sidebar layout, React would rebuild the page mid-submit and lose where it meant to go next. */}
       <Route element={<Layout bare />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/welcome" element={<WelcomePage />} />
         </Route>
