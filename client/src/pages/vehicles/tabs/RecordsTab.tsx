@@ -31,9 +31,12 @@ const toNull = (value?: string) => (value ? value : null);
 type Props = {
   vehicleId: string;
   onRecordsChange?: () => void;
+  // When set, the "Log service" form opens with this rule already chosen.
+  logRuleId?: string | null;
+  onLogRuleHandled?: () => void;
 };
 
-const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
+const RecordsTab = ({ vehicleId, onRecordsChange, logRuleId, onLogRuleHandled }: Props) => {
   const {
     items: records,
     total,
@@ -64,17 +67,28 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
     getMaintenanceRules(vehicleId).then(setRules);
   }, [vehicleId]);
 
+  // Coming from "Log last service": wait for the rules, then open the form with that rule picked.
+  useEffect(() => {
+    if (!logRuleId) return;
+    const rule = rules.find((r) => r.id === logRuleId);
+    if (!rule) return;
+    openAddModal(rule);
+    onLogRuleHandled?.();
+    // Runs only when a new request arrives or the rules finish loading, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logRuleId, rules]);
+
   const findRule = (ruleId: string | null) => (ruleId ? rules.find((r) => r.id === ruleId) ?? null : null);
   const ruleOption = (rule: VehicleMaintenanceRule) =>
     [rule.ruleName, formatInterval(rule.intervalKm, rule.intervalMonths)].filter(Boolean).join(" · ");
   const defaultRules = rules.filter((rule) => rule.scope === "system");
   const ownRules = rules.filter((rule) => rule.scope === "custom");
 
-  const openAddModal = () => {
+  const openAddModal = (rule?: VehicleMaintenanceRule) => {
     setError(null);
     reset({
-      ruleId: "",
-      title: "",
+      ruleId: rule?.id ?? "",
+      title: rule?.ruleName ?? "",
       description: "",
       serviceDate: today(),
       mileageAtService: undefined,
@@ -174,7 +188,7 @@ const RecordsTab = ({ vehicleId, onRecordsChange }: Props) => {
         title="Service history"
         subtitle="Every service, repair and inspection, newest first."
         action={
-          <button onClick={openAddModal} className="btn btn-primary">
+          <button onClick={() => openAddModal()} className="btn btn-primary">
             <Plus size={16} /> Log service
           </button>
         }

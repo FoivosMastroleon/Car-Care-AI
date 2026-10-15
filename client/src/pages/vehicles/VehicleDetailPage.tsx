@@ -30,6 +30,13 @@ const VehicleDetailPage = () => {
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
+  // Set by "Log last service" on the Overview; the Records tab opens its form for this rule.
+  const [logRuleId, setLogRuleId] = useState<string | null>(null);
+
+  const logService = (ruleId: string) => {
+    setLogRuleId(ruleId);
+    setActiveTab("Records");
+  };
   const [showEditModal, setShowEditModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -135,9 +142,16 @@ const VehicleDetailPage = () => {
         ))}
       </div>
 
-      {activeTab === "Overview" && <OverviewTab vehicle={vehicle} onVehicleChange={setVehicle} />}
+      {activeTab === "Overview" && <OverviewTab vehicle={vehicle} onVehicleChange={setVehicle} onLogService={logService} />}
       {activeTab === "Rules" && <RulesTab vehicleId={id} />}
-      {activeTab === "Records" && <RecordsTab vehicleId={id} onRecordsChange={reloadVehicle} />}
+      {activeTab === "Records" && (
+        <RecordsTab
+          vehicleId={id}
+          onRecordsChange={reloadVehicle}
+          logRuleId={logRuleId}
+          onLogRuleHandled={() => setLogRuleId(null)}
+        />
+      )}
       {activeTab === "Expenses" && <ExpensesTab vehicleId={id} />}
       {activeTab === "Reminders" && <RemindersTab vehicleId={id} />}
 

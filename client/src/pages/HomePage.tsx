@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, ArrowRight, Car, CheckCircle2, Clock, Plus, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Car, CheckCircle2, CircleHelp, Clock, Plus, Sparkles, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/context/AuthProvider";
 import { getMyVehicles } from "@/api/vehicles";
@@ -12,7 +12,21 @@ import Spinner from "@/components/Spinner";
 import { RULE_KIND_LABELS, ruleKind } from "@/lib/rules";
 
 type AttentionItem = { vehicle: Vehicle; status: MaintenanceStatus };
-type AttentionFilter = "overdue" | "due_soon" | null;
+// Jobs with no history are grouped per car, so a new car with many of them doesn't bury what's overdue.
+type UnknownGroup = { vehicle: Vehicle; statuses: MaintenanceStatus[] };
+type AttentionFilter = "overdue" | "due_soon" | "no_history" | null;
+
+const FILTER_LABELS: Record<Exclude<AttentionFilter, null>, string> = {
+  overdue: "Overdue",
+  due_soon: "Due soon",
+  no_history: "Unknown",
+};
+
+const EMPTY_MESSAGES: Record<Exclude<AttentionFilter, null>, string> = {
+  overdue: "Nothing is overdue.",
+  due_soon: "Nothing is due soon.",
+  no_history: "We know when every job was last done.",
+};
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -56,6 +70,7 @@ const HomePage = () => {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [attention, setAttention] = useState<AttentionItem[]>([]);
+  const [unknown, setUnknown] = useState<UnknownGroup[]>([]);
   const [filter, setFilter] = useState<AttentionFilter>(null);
   const [loading, setLoading] = useState(true);
 
@@ -72,6 +87,11 @@ const HomePage = () => {
         );
         items.sort((a, b) => (a.status.status === b.status.status ? 0 : a.status.status === "overdue" ? -1 : 1));
         setAttention(items);
+        setUnknown(
+          vehicleData
+            .map((vehicle, i) => ({ vehicle, statuses: statuses[i].filter((status) => status.status === "no_history") }))
+            .filter((group) => group.statuses.length > 0)
+        );
       } finally {
         setLoading(false);
       }
@@ -81,7 +101,10 @@ const HomePage = () => {
 
   const overdue = attention.filter((item) => item.status.status === "overdue").length;
   const dueSoon = attention.length - overdue;
-  const visibleItems = filter ? attention.filter((item) => item.status.status === filter) : attention;
+  const unknownCount = unknown.reduce((sum, group) => sum + group.statuses.length, 0);
+  const visibleItems = filter === "no_history" ? [] : filter ? attention.filter((item) => item.status.status === filter) : attention;
+  const visibleUnknown = filter === null || filter === "no_history" ? unknown : [];
+  const nothingToShow = visibleItems.length === 0 && visibleUnknown.length === 0;
 
   const toggleFilter = (value: Exclude<AttentionFilter, null>) =>
     setFilter((current) => (current === value ? null : value));
@@ -105,7 +128,7 @@ const HomePage = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={Car}
           label="Vehicles"
@@ -132,6 +155,15 @@ const HomePage = () => {
           onClick={() => toggleFilter("due_soon")}
           active={filter === "due_soon"}
         />
+        <StatCard
+          icon={CircleHelp}
+          label="Unknown"
+          value={loading ? "–" : unknownCount}
+          tone="bg-slate-500/10 text-slate-300 ring-slate-500/20"
+          hint={filter === "no_history" ? "Show all" : "Show"}
+          onClick={() => toggleFilter("no_history")}
+          active={filter === "no_history"}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -139,7 +171,7 @@ const HomePage = () => {
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
               Needs attention
-              {filter && <span className="text-fg-soft"> · {filter === "overdue" ? "Overdue" : "Due soon"}</span>}
+              {filter && <span className="text-fg-soft"> · {FILTER_LABELS[filter]}</span>}
             </h2>
             {filter && (
               <button onClick={() => setFilter(null)} className="btn btn-ghost btn-sm">
@@ -149,17 +181,15 @@ const HomePage = () => {
           </div>
           {loading ? (
             <Spinner />
-          ) : visibleItems.length === 0 ? (
+          ) : nothingToShow ? (
             <Card className="flex items-center gap-3">
               <CheckCircle2 className="text-emerald-400" size={20} />
               <p className="text-sm text-fg-soft">
                 {vehicles.length === 0
                   ? "Add a vehicle to start tracking its maintenance."
-                  : filter === "overdue"
-                    ? "Nothing is overdue."
-                    : filter === "due_soon"
-                      ? "Nothing is due soon."
-                      : "All caught up. Nothing is due right now."}
+                  : filter
+                    ? EMPTY_MESSAGES[filter]
+                    : "All caught up. Nothing is due right now."}
               </p>
             </Card>
           ) : (
@@ -182,6 +212,26 @@ const HomePage = () => {
                     </p>
                   </div>
                   <StatusBadge status={status.status} />
+                </Link>
+              ))}
+              {visibleUnknown.map(({ vehicle, statuses }) => (
+                <Link
+                  key={`${vehicle.id}-unknown`}
+                  to={`/vehicles/${vehicle.id}`}
+                  className="card card-interactive flex items-center justify-between gap-3 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-fg">
+                      {statuses.length} {statuses.length === 1 ? "job" : "jobs"} with unknown history
+                    </p>
+                    <p className="truncate text-xs text-muted">
+                      {vehicle.make} {vehicle.model} ·{" "}
+                      {statuses.slice(0, 2).map((status) => status.ruleName).join(", ")}
+                      {statuses.length > 2 && `, +${statuses.length - 2} more`}
+                    </p>
+                    <p className="mt-0.5 text-xs text-faint">Check when they were last done and log them.</p>
+                  </div>
+                  <StatusBadge status="no_history" />
                 </Link>
               ))}
             </div>

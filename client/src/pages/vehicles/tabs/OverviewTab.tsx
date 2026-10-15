@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Calendar, Camera, Car, Fuel, Gauge, Hash, Palette, Trash2, Wrench } from "lucide-react";
+import { Calendar, Camera, Car, Fuel, Gauge, Hash, Palette, Plus, Trash2, Wrench } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getMaintenanceStatus } from "@/api/maintenanceStatus";
 import { uploadVehiclePhoto, deleteVehiclePhoto } from "@/api/vehicles";
@@ -14,6 +14,8 @@ import { formatInterval, ruleKind } from "@/lib/rules";
 type Props = {
   vehicle: Vehicle;
   onVehicleChange: (vehicle: Vehicle) => void;
+  // Opens the Service history tab with a new record for this rule.
+  onLogService: (ruleId: string) => void;
 };
 
 const BAR_COLORS: Record<MaintenanceDueStatus, string> = {
@@ -46,7 +48,7 @@ const Spec = ({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
   </div>
 );
 
-const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
+const OverviewTab = ({ vehicle, onVehicleChange, onLogService }: Props) => {
   const [statuses, setStatuses] = useState<MaintenanceStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -180,7 +182,12 @@ const OverviewTab = ({ vehicle, onVehicleChange }: Props) => {
                         Last done {new Date(status.lastServiceDate).toLocaleDateString()}
                       </p>
                     ) : (
-                      <p>No history logged yet</p>
+                      <>
+                        <p>We don't know when this was last done.</p>
+                        <button onClick={() => onLogService(status.ruleId)} className="btn btn-secondary btn-sm mt-2">
+                          <Plus size={14} /> Log last service
+                        </button>
+                      </>
                     )}
                   </div>
                 </Card>
