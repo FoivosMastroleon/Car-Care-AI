@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -208,3 +209,48 @@ def test_password_change_logs_out_other_sessions_only(client, logged_in):
     assert me_status(client, phone_access) == 200
     use_cookie(client, phone_cookie)
     assert refresh(client).status_code == 200
+
+
+# --- Cleanup of ended sessions ---
+
+def add_session(db_session, user_id, *, revoked_days_ago=None, expired_days_ago=None, token_expired_days_ago=None):
+    now = datetime.now(timezone.utc)
+    auth_session = AuthSession(
+        user_id=user_id,
+        expires_at=now - timedelta(days=expired_days_ago) if expired_days_ago is not None else now + timedelta(days=30),
+        revoked_at=now - timedelta(days=revoked_days_ago) if revoked_days_ago is not None else None,
+    )
+    db_session.add(auth_session)
+    db_session.flush()
+    token_expires = now - timedelta(days=token_expired_days_ago) if token_expired_days_ago is not None else now + timedelta(days=7)
+    db_session.add(RefreshToken(session_id=auth_session.id, token_hash=uuid.uuid4().hex * 2, expires_at=token_expires))
+    db_session.commit()
+    return auth_session.id
+
+
+def test_login_deletes_long_ended_sessions_and_their_tokens(client, db_session, logged_in):
+    user_id = uuid.UUID(client.get("/api/auth/me", headers=bearer(logged_in)).json()["id"])
+    old_revoked = add_session(db_session, user_id, revoked_days_ago=31)
+    old_expired = add_session(db_session, user_id, expired_days_ago=31)
+    recently_revoked = add_session(db_session, user_id, revoked_days_ago=1)
+
+    client.post("/api/auth/login", json=CREDENTIALS)
+
+    remaining = {s.id for s in db_session.query(AuthSession).all()}
+    assert old_revoked not in remaining
+    assert old_expired not in remaining
+    assert recently_revoked in remaining
+    orphan_tokens = db_session.query(RefreshToken).filter(RefreshToken.session_id.in_([old_revoked, old_expired])).count()
+    assert orphan_tokens == 0
+
+
+def test_cleanup_keeps_active_sessions_working(client, db_session, logged_in):
+    user_id = uuid.UUID(client.get("/api/auth/me", headers=bearer(logged_in)).json()["id"])
+    active_session = add_session(db_session, user_id, token_expired_days_ago=31)
+
+    client.cookies.clear()
+    client.post("/api/auth/login", json=CREDENTIALS)
+
+    assert db_session.get(AuthSession, active_session) is not None
+    assert db_session.query(RefreshToken).filter(RefreshToken.session_id == active_session).count() == 0
+    assert me_status(client, logged_in) == 200

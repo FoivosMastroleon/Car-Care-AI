@@ -32,6 +32,10 @@ def _issue_refresh_token(db: Session, auth_session: AuthSession, now: datetime) 
 
 def _start_session(db: Session, user: User) -> tuple[str, str]:
     now = datetime.now(timezone.utc)
+    # Sessions that ended (revoked or expired) are kept for a while to show when and why,
+    # then deleted together with their refresh tokens. Done here so it needs no scheduled job.
+    auth_session_crud.delete_stale_auth_data(db, now - timedelta(days=settings.SESSION_CLEANUP_AFTER_DAYS))
+
     auth_session = auth_session_crud.create_session(db, AuthSession(
         user_id=user.id,
         expires_at=now + timedelta(days=settings.SESSION_MAX_AGE_DAYS),

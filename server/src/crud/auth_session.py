@@ -1,5 +1,6 @@
 from uuid import UUID
 from datetime import datetime
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from src.models.auth_session import AuthSession, RefreshToken
 
@@ -34,6 +35,14 @@ def create_refresh_token(db: Session, refresh_token: RefreshToken) -> RefreshTok
     db.commit()
     db.refresh(refresh_token)
     return refresh_token
+
+def delete_stale_auth_data(db: Session, before: datetime) -> None:
+    stale_session_ids = select(AuthSession.id).where(or_(AuthSession.revoked_at < before, AuthSession.expires_at < before))
+    db.query(RefreshToken).filter(
+        or_(RefreshToken.session_id.in_(stale_session_ids), RefreshToken.expires_at < before)
+    ).delete(synchronize_session=False)
+    db.query(AuthSession).filter(AuthSession.id.in_(stale_session_ids)).delete(synchronize_session=False)
+    db.commit()
 
 def mark_refresh_token_used(db: Session, token_id: UUID, now: datetime) -> bool:
     updated = db.query(RefreshToken).filter(
