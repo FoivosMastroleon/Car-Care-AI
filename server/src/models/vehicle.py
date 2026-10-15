@@ -12,6 +12,7 @@ from src.models.reminder import Reminder
 from src.database import Base
 from src.models.expense import Expense
 from src.models.conversation import Conversation
+from src.models.rule_override import VehicleRuleOverride
 
 
 
@@ -38,5 +39,6 @@ class Vehicle(Base):
     expenses: Mapped[list["Expense"]] = relationship("Expense", back_populates="vehicle", cascade="all, delete-orphan")
     reminders: Mapped[list["Reminder"]] = relationship("Reminder", back_populates="vehicle", cascade="all, delete-orphan")
     conversations: Mapped[list["Conversation"]] = relationship("Conversation", back_populates="vehicle", cascade="all, delete-orphan")
+    rule_overrides: Mapped[list["VehicleRuleOverride"]] = relationship("VehicleRuleOverride", back_populates="vehicle", cascade="all, delete-orphan")
 
 

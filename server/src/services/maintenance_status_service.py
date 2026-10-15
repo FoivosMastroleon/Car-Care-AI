@@ -5,13 +5,13 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from src.crud import maintenance_record as maintenance_record_crud
-from src.crud import maintenance_rule as maintenance_rule_crud
 from src.crud import vehicle as vehicle_crud
 from src.models.maintenance_record import MaintenanceRecord
-from src.models.maintenance_rule import MaintenanceRule
 from src.models.user import User, RoleEnum
 from src.models.vehicle import Vehicle
+from src.schemas.maintenance_rule_schema import VehicleMaintenanceRuleSchema
 from src.schemas.maintenance_status_schema import MaintenanceStatusSchema, MaintenanceDueStatus
+from src.services import maintenance_rule_service
 from src.utils.app_error import ForbiddenError, NotFoundError
 
 
@@ -47,10 +47,12 @@ def _status_from_remaining(remaining: int, threshold: int) -> MaintenanceDueStat
     return MaintenanceDueStatus.ok
 
 
-def _build_status(rule: MaintenanceRule, record: MaintenanceRecord | None, vehicle: Vehicle) -> MaintenanceStatusSchema:
+def _build_status(rule: VehicleMaintenanceRuleSchema, record: MaintenanceRecord | None, vehicle: Vehicle) -> MaintenanceStatusSchema:
     base = {
         "rule_id": rule.id,
         "rule_name": rule.rule_name,
+        "scope": rule.scope,
+        "is_customized": rule.is_customized,
         "category": rule.category,
         "interval_km": rule.interval_km,
         "interval_months": rule.interval_months,
@@ -87,7 +89,8 @@ def _build_status(rule: MaintenanceRule, record: MaintenanceRecord | None, vehic
 def get_maintenance_status_for_vehicle(db: Session, vehicle_id: UUID, current_user: User) -> list[MaintenanceStatusSchema]:
     vehicle = _get_vehicle_with_access(db, vehicle_id, current_user)
 
-    rules = maintenance_rule_crud.find_applicable_system_maintenance_rules(db, vehicle.fuel_type) + maintenance_rule_crud.find_custom_maintenance_rules(db, vehicle.id)
+    # Uses the vehicle's own intervals for any default rule it has customized.
+    rules = maintenance_rule_service.get_effective_rules(db, vehicle)
 
     return [
         _build_status(rule, maintenance_record_crud.find_latest_maintenance_record_for_rule(db, vehicle.id, rule.id), vehicle)

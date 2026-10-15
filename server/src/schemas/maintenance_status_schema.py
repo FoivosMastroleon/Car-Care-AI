@@ -4,6 +4,7 @@ from typing import Optional
 from datetime import date
 
 from src.schemas.base_schema import CamelModel
+from src.models.maintenance_rule import RuleScope
 
 class MaintenanceDueStatus(str, Enum):
     ok = "ok"
@@ -14,6 +15,8 @@ class MaintenanceDueStatus(str, Enum):
 class MaintenanceStatusSchema(CamelModel):
     rule_id: UUID
     rule_name: str
+    scope: RuleScope
+    is_customized: bool = False
     category: Optional[str] = None
     interval_km: Optional[int] = None
     interval_months: Optional[int] = None
